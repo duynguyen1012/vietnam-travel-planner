@@ -4,36 +4,56 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Đăng nhập | Vietnam Travel</title>
+  <title>Đăng Nhập & Tài Khoản | Vietnam Travel Planner</title>
   <link rel="stylesheet" href="assets/css/style.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
   <style>
     .auth-container {
-      max-width: 450px;
-      margin: 80px auto;
-      padding: 30px;
+      max-width: 460px;
+      margin: 64px auto 80px;
+      padding: 34px 32px;
       background: var(--bg-surface);
       border-radius: var(--radius-lg);
       box-shadow: var(--shadow-card);
       text-align: center;
     }
     .auth-container h2 {
-      margin-bottom: 20px;
+      margin-bottom: 8px;
       color: var(--primary);
     }
-    .auth-toggle {
-      margin-top: 15px;
+    .auth-sub {
       color: var(--text-muted);
-      cursor: pointer;
+      font-size: 0.92rem;
+      margin-bottom: 22px;
     }
-    .auth-toggle span {
+    .auth-feedback {
+      display: none;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 18px;
+      text-align: left;
+    }
+    .auth-toggle {
+      margin-top: 16px;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
+    .auth-toggle button {
+      background: none;
+      border: none;
       color: var(--accent);
-      font-weight: bold;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: inherit;
+      padding: 0;
     }
     .admin-link {
-      display: block;
-      margin-top: 20px;
-      font-size: 0.9em;
+      display: inline-block;
+      margin-top: 18px;
+      font-size: 0.88rem;
       color: var(--text-muted);
       text-decoration: underline;
     }
@@ -45,77 +65,131 @@
 
 <body class="home-page">
   <nav>
-    <div class="nav-logo">Vietnam Travel</div>
+    <a href="index.html" class="nav-logo">Vietnam Travel ✈️</a>
     <div class="nav-links">
       <a href="index.html">Trang chủ</a>
-      <a href="planner.html">Lập kế hoạch</a>
+      <a href="planner.html">Lập kế hoạch & Ngân sách</a>
+      <a href="login.html" class="active">Tài khoản</a>
     </div>
   </nav>
 
   <main>
     <div class="auth-container">
+      <div id="auth-feedback" class="auth-feedback" role="status" aria-live="polite"></div>
+
       <!-- Form Đăng nhập -->
       <div id="login-form-container">
-        <h2>Đăng nhập Hệ thống</h2>
-        <form id="login-form" class="contact-form">
+        <h2>Đăng Nhập Hệ Thống</h2>
+        <p class="auth-sub">Lưu tên hiển thị cá nhân hóa cho bảng Lập kế hoạch chuyến đi.</p>
+        <form id="login-form" class="contact-form" novalidate>
           <div class="form-group">
-            <input type="email" id="login-email" placeholder="Địa chỉ Email (VD: test@gmail.com)" required>
+            <input type="email" id="login-email" placeholder="Địa chỉ Email (VD: duy@travel.vn)" aria-label="Địa chỉ Email" required>
           </div>
           <div class="form-group">
-            <input type="password" id="login-password" placeholder="Mật khẩu" required>
+            <input type="password" id="login-password" placeholder="Mật khẩu (tối thiểu 6 ký tự)" aria-label="Mật khẩu" minlength="6" required>
           </div>
-          <button type="submit" class="btn-submit">Đăng Nhập <i class="fas fa-sign-in-alt"></i></button>
+          <button type="submit" class="btn-submit">Đăng Nhập &nbsp;<i class="fas fa-sign-in-alt"></i></button>
         </form>
-        <p class="auth-toggle">Chưa có tài khoản? <span onclick="toggleAuth()">Tạo tài khoản mới</span></p>
+        <p class="auth-toggle">Chưa có tài khoản? <button type="button" id="btn-to-register">Tạo tài khoản mới</button></p>
         <a href="admin-login.html" class="admin-link">Đăng nhập dành cho Quản trị viên (Admin)</a>
       </div>
 
       <!-- Form Đăng ký -->
       <div id="register-form-container" class="hidden">
-        <h2>Tạo tài khoản mới</h2>
-        <form id="register-form" class="contact-form">
+        <h2>Tạo Tài Khoản Mới</h2>
+        <p class="auth-sub">Khởi tạo hồ sơ du lịch cá nhân trên trình duyệt của bạn.</p>
+        <form id="register-form" class="contact-form" novalidate>
           <div class="form-group">
-            <input type="text" id="reg-name" placeholder="Họ và tên của bạn" required>
+            <input type="text" id="reg-name" placeholder="Họ và tên hiển thị" aria-label="Họ và tên" required>
           </div>
           <div class="form-group">
-            <input type="email" id="reg-email" placeholder="Địa chỉ Email (VD: test@gmail.com)" required>
+            <input type="email" id="reg-email" placeholder="Địa chỉ Email (VD: duy@travel.vn)" aria-label="Email đăng ký" required>
           </div>
           <div class="form-group">
-            <input type="password" id="reg-password" placeholder="Mật khẩu" required>
+            <input type="password" id="reg-password" placeholder="Mật khẩu (tối thiểu 6 ký tự)" aria-label="Mật khẩu đăng ký" minlength="6" required>
           </div>
-          <button type="submit" class="btn-submit">Đăng Ký Tài Khoản <i class="fas fa-user-plus"></i></button>
+          <button type="submit" class="btn-submit">Đăng Ký Tài Khoản &nbsp;<i class="fas fa-user-plus"></i></button>
         </form>
-        <p class="auth-toggle">Đã có tài khoản? <span onclick="toggleAuth()">Đăng nhập ngay</span></p>
+        <p class="auth-toggle">Đã có tài khoản? <button type="button" id="btn-to-login">Đăng nhập ngay</button></p>
       </div>
     </div>
   </main>
 
+  <footer>
+    <p>© 2026 Vietnam Travel & Smart Trip Planner • Portfolio Edition by Nguyen Duc Duy</p>
+  </footer>
+
   <script>
-    function toggleAuth() {
-      document.getElementById('login-form-container').classList.toggle('hidden');
-      document.getElementById('register-form-container').classList.toggle('hidden');
-    }
+    (function () {
+      const feedbackEl = document.getElementById('auth-feedback');
+      const loginBox = document.getElementById('login-form-container');
+      const regBox = document.getElementById('register-form-container');
 
-    document.getElementById('login-form').addEventListener('submit', function(e) {
-      e.preventDefault();
-      const email = document.getElementById('login-email').value;
-      if (email) {
-        localStorage.setItem('currentUser', JSON.stringify({ email: email }));
-        alert('Đăng nhập thành công! Chào mừng đến với Vietnam Travel.');
-        window.location.href = 'planner.html';
+      function showNotice(ok, message) {
+        feedbackEl.style.display = 'block';
+        feedbackEl.style.background = ok ? '#dcfce7' : '#fee2e2';
+        feedbackEl.style.color = ok ? '#166534' : '#991b1b';
+        feedbackEl.textContent = message;
       }
-    });
 
-    document.getElementById('register-form').addEventListener('submit', function(e) {
-      e.preventDefault();
-      const name = document.getElementById('reg-name').value;
-      const email = document.getElementById('reg-email').value;
-      if (name && email) {
-        localStorage.setItem('currentUser', JSON.stringify({ name: name, email: email }));
-        alert('Tạo tài khoản thành công! Bây giờ bạn có thể sử dụng tính năng Lập kế hoạch.');
-        window.location.href = 'planner.html';
+      function toggleAuth() {
+        feedbackEl.style.display = 'none';
+        loginBox.classList.toggle('hidden');
+        regBox.classList.toggle('hidden');
       }
-    });
+
+      document.getElementById('btn-to-register').addEventListener('click', toggleAuth);
+      document.getElementById('btn-to-login').addEventListener('click', toggleAuth);
+
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+      document.getElementById('login-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const email = document.getElementById('login-email').value.trim();
+        const password = document.getElementById('login-password').value;
+
+        if (!emailRegex.test(email)) {
+          showNotice(false, 'Vui lòng nhập địa chỉ Email hợp lệ.');
+          return;
+        }
+        if (!password || password.length < 6) {
+          showNotice(false, 'Mật khẩu phải có tối thiểu 6 ký tự.');
+          return;
+        }
+
+        localStorage.setItem('currentUser', JSON.stringify({ email, loginAt: new Date().toISOString() }));
+        showNotice(true, '✅ Đăng nhập thành công! Đang chuyển tới Bảng điều khiển Lịch trình...');
+        setTimeout(() => {
+          window.location.href = 'planner.html';
+        }, 650);
+      });
+
+      document.getElementById('register-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const name = document.getElementById('reg-name').value.trim();
+        const email = document.getElementById('reg-email').value.trim();
+        const password = document.getElementById('reg-password').value;
+
+        if (!name || name.length < 2) {
+          showNotice(false, 'Vui lòng nhập họ và tên (tối thiểu 2 ký tự).');
+          return;
+        }
+        if (!emailRegex.test(email)) {
+          showNotice(false, 'Vui lòng nhập địa chỉ Email hợp lệ.');
+          return;
+        }
+        if (!password || password.length < 6) {
+          showNotice(false, 'Mật khẩu đăng ký phải có tối thiểu 6 ký tự.');
+          return;
+        }
+
+        localStorage.setItem('currentUser', JSON.stringify({ name, email, loginAt: new Date().toISOString() }));
+        showNotice(true, '✅ Tạo tài khoản thành công! Đang mở Bảng điều khiển Lịch trình...');
+        setTimeout(() => {
+          window.location.href = 'planner.html';
+        }, 650);
+      });
+    })();
   </script>
   <script src="assets/js/theme.js"></script>
 </body>

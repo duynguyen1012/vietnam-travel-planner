@@ -4,72 +4,136 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Lập Kế Hoạch | My Travel Planner</title>
+  <title>Lập Kế Hoạch & Quản Lý Ngân Sách | Vietnam Travel Planner</title>
   <link rel="stylesheet" href="assets/css/style.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 </head>
 
 <body>
+  <div id="toast-banner" class="toast-banner" role="status" aria-live="polite"></div>
 
   <nav>
-    <div class="nav-logo">My Planner ✈️</div>
+    <a href="index.html" class="nav-logo">My Travel Planner ✈️</a>
     <div class="nav-links">
       <a href="index.html">Trang chủ</a>
-      <a href="planner.html" class="active">Lập kế hoạch</a>
-      <a href="login.html" id="auth-btn">Đăng nhập</a>
+      <a href="planner.html" class="active">Lập kế hoạch & Ngân sách</a>
+      <a href="login.html" id="auth-btn">Tài khoản</a>
     </div>
   </nav>
 
   <main>
-    <div style="margin-bottom: 40px; text-align: center; margin-top: 40px;">
-      <h1>Kế Hoạch Chuyến Đi Của Tôi</h1>
-      <p style="color: var(--text-muted);">Lên danh sách và kiểm soát hành trình của bạn.</p>
+    <div style="margin: 2.25rem 0 1.75rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1rem;">
+      <div>
+        <h1 style="font-size: 2rem;">Bảng Điều Khiển Lịch Trình & Ngân Sách</h1>
+        <p style="color: var(--text-muted);" id="planner-subtitle">Quản lý điểm đến, thời gian, độ ưu tiên và chi phí dự kiến theo thời gian thực.</p>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 0.6rem;">
+        <button type="button" id="btn-seed-demo" class="chip-btn" title="Nạp bộ lịch trình mẫu đa thành phố để trải nghiệm nhanh">
+          <i class="fas fa-magic"></i> Nạp lịch trình mẫu
+        </button>
+        <button type="button" id="btn-export-csv" class="chip-btn" title="Tải danh sách đang lọc ra file CSV mở bằng Excel">
+          <i class="fas fa-file-csv"></i> Xuất CSV (Excel)
+        </button>
+        <button type="button" id="btn-clear-all" class="chip-btn" style="border-color: rgba(220,38,38,0.35); color: #dc2626;">
+          <i class="fas fa-trash-alt"></i> Xóa tất cả
+        </button>
+      </div>
     </div>
 
-    <div class="stats-overview">
-      <div class="chart-container" style="width: 150px; height: 150px;">
-        <canvas id="myChart"></canvas>
+    <!-- 4 Real-Time KPI Summary Cards -->
+    <section class="kpi-grid" aria-label="Chỉ số tổng quan hành trình">
+      <div class="kpi-card">
+        <div class="kpi-label">Tiến độ hoàn thành</div>
+        <div class="kpi-value" id="percent-done">0%</div>
+        <div class="kpi-sub"><span id="done-count">0</span> đã đi / <span id="total-count">0</span> hoạt động</div>
       </div>
-      <div style="flex: 1;">
-        <h3>Tiến độ hiện tại</h3>
-        <p style="font-size: 1.2rem; font-weight: bold; color: var(--primary);">
-          Đã hoàn thành: <span id="percent-done">0%</span>
-        </p>
-        <p style="color: var(--text-muted);">Tổng số địa điểm: <span id="total-count">0</span></p>
+      <div class="kpi-card">
+        <div class="kpi-label">Hoạt động sắp tới</div>
+        <div class="kpi-value" id="pending-count">0</div>
+        <div class="kpi-sub">Đang chờ trải nghiệm</div>
       </div>
-      <!-- Toolbar Filters embedded in stats for dashboard feel -->
-      <div class="toolbar" style="display: flex; gap: 10px; align-items: flex-end;">
-        <select id="filter-status" style="padding: 10px; border-radius: var(--radius-md); border: 1px solid #ddd;">
-          <option value="all">Tất cả</option>
-          <option value="pending">⏳ Chưa đi</option>
-          <option value="done">✅ Đã đi</option>
-        </select>
-        <button id="btn-clear-all" class="btn-primary"
-          style="background: var(--accent); padding: 10px 20px; font-size: 0.9rem;">Xóa hết</button>
+      <div class="kpi-card">
+        <div class="kpi-label">Tổng ngân sách dự kiến</div>
+        <div class="kpi-value" id="kpi-total-budget">0đ</div>
+        <div class="kpi-sub">Đã thực hiện: <span id="kpi-done-budget">0đ</span></div>
       </div>
-    </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Ngân sách cần chuẩn bị</div>
+        <div class="kpi-value" id="kpi-rem-budget">0đ</div>
+        <div class="kpi-sub">Cho các điểm chưa đi</div>
+      </div>
+    </section>
+
+    <!-- Dual Chart.js Analytics Section -->
+    <section class="charts-grid">
+      <div class="planner-card" style="display: flex; flex-direction: column; justify-content: space-between;">
+        <h3 style="font-size: 1.05rem; margin-bottom: 0.75rem;">Tỷ Lệ Hoàn Thành Chuyến Đi</h3>
+        <div style="height: 210px; position: relative;">
+          <canvas id="myChart"></canvas>
+        </div>
+      </div>
+      <div class="planner-card" style="display: flex; flex-direction: column; justify-content: space-between;">
+        <h3 style="font-size: 1.05rem; margin-bottom: 0.75rem;">Phân Bổ Ngân Sách Theo Nhóm Chi Tiêu (VNĐ)</h3>
+        <div style="height: 210px; position: relative;">
+          <canvas id="budgetChart"></canvas>
+        </div>
+      </div>
+    </section>
 
     <div class="planner-layout">
-      <!-- Left Column: Add Form -->
+      <!-- Left Column: Create / Update Form -->
       <section class="planner-card">
-        <h2 style="font-size: 1.3rem; margin-bottom: 20px;">+ Thêm Địa Điểm</h2>
-        <form id="plan-form">
-          <div class="form-group" style="margin-bottom: 15px;">
-            <label style="display:block; font-weight:600; margin-bottom:5px;">Địa điểm / Hoạt động</label>
-            <input type="text" id="title" placeholder="VD: Ăn Cao Lầu..." required
-              style="width:100%; padding:10px; border:1px solid #ddd; border-radius:8px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px;">
+          <h2 id="form-heading" style="font-size: 1.25rem;">+ Thêm Hoạt Động Mới</h2>
+          <button type="button" id="btn-cancel-edit" class="chip-btn" style="display: none; padding: 4px 12px; font-size: 0.8rem;">
+            Hủy sửa
+          </button>
+        </div>
+
+        <form id="plan-form" novalidate>
+          <input type="hidden" id="editing-id" value="">
+
+          <div class="form-group" style="margin-bottom: 14px;">
+            <label for="title" style="display:block; font-weight:600; margin-bottom:5px;">Địa điểm / Hoạt động *</label>
+            <input type="text" id="title" placeholder="VD: Thưởng thức Cao Lầu phố cổ..." required
+              style="width:100%; padding:11px 14px; border:1px solid #d1d5db; border-radius:10px;">
           </div>
 
-          <div style="display: flex; gap: 15px; margin-bottom: 15px;">
-            <div style="flex: 1;">
-              <label style="display:block; font-weight:600; margin-bottom:5px;">Ngày đi</label>
-              <input type="datetime-local" id="deadline" required
-                style="width:100%; padding:10px; border:1px solid #ddd; border-radius:8px;">
+          <div style="display: flex; gap: 12px; margin-bottom: 14px; flex-wrap: wrap;">
+            <div style="flex: 1; min-width: 140px;">
+              <label for="plan-destination" style="display:block; font-weight:600; margin-bottom:5px;">Điểm đến</label>
+              <select id="plan-destination" style="width:100%; padding:11px; border:1px solid #d1d5db; border-radius:10px;">
+                <option value="halong">Vịnh Hạ Long</option>
+                <option value="hoian">Phố cổ Hội An</option>
+                <option value="sapa">Sa Pa</option>
+                <option value="phuquoc">Phú Quốc</option>
+                <option value="danang">Đà Nẵng</option>
+                <option value="ninhbinh">Ninh Bình</option>
+                <option value="other">Điểm đến khác</option>
+              </select>
             </div>
-            <div style="flex: 1;">
-              <label style="display:block; font-weight:600; margin-bottom:5px;">Độ ưu tiên</label>
-              <select id="priority" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:8px;">
+            <div style="flex: 1; min-width: 140px;">
+              <label for="plan-category" style="display:block; font-weight:600; margin-bottom:5px;">Hạng mục</label>
+              <select id="plan-category" style="width:100%; padding:11px; border:1px solid #d1d5db; border-radius:10px;">
+                <option value="sightseeing">📸 Tham quan</option>
+                <option value="food">🍜 Ẩm thực</option>
+                <option value="stay">🏨 Lưu trú</option>
+                <option value="transport">✈️ Di chuyển</option>
+                <option value="activity">🛶 Trải nghiệm</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 12px; margin-bottom: 14px; flex-wrap: wrap;">
+            <div style="flex: 1.2; min-width: 170px;">
+              <label for="deadline" style="display:block; font-weight:600; margin-bottom:5px;">Thời gian dự kiến *</label>
+              <input type="datetime-local" id="deadline" required
+                style="width:100%; padding:11px; border:1px solid #d1d5db; border-radius:10px;">
+            </div>
+            <div style="flex: 0.8; min-width: 130px;">
+              <label for="priority" style="display:block; font-weight:600; margin-bottom:5px;">Độ ưu tiên</label>
+              <select id="priority" style="width:100%; padding:11px; border:1px solid #d1d5db; border-radius:10px;">
                 <option value="high">🔥 Must Go</option>
                 <option value="medium">⭐ Should Go</option>
                 <option value="low">☕ Chill</option>
@@ -77,54 +141,70 @@
             </div>
           </div>
 
-          <div class="form-group" style="margin-bottom: 20px;">
-            <label style="display:block; font-weight:600; margin-bottom:5px;">Ghi chú</label>
-            <textarea id="description" rows="3" placeholder="Ghi chú chi tiết..."
-              style="width:100%; padding:10px; border:1px solid #ddd; border-radius:8px;"></textarea>
+          <div class="form-group" style="margin-bottom: 14px;">
+            <label for="estimated-cost" style="display:block; font-weight:600; margin-bottom:5px;">Chi phí dự kiến (VNĐ)</label>
+            <input type="number" id="estimated-cost" min="0" step="10000" placeholder="VD: 450000"
+              style="width:100%; padding:11px 14px; border:1px solid #d1d5db; border-radius:10px;">
           </div>
 
-          <button type="submit" class="btn-submit">Thêm vào lịch trình</button>
+          <div class="form-group" style="margin-bottom: 18px;">
+            <label for="description" style="display:block; font-weight:600; margin-bottom:5px;">Ghi chú hành trình</label>
+            <textarea id="description" rows="3" placeholder="Địa chỉ, giờ mở cửa, vật dụng cần mang..."
+              style="width:100%; padding:11px 14px; border:1px solid #d1d5db; border-radius:10px;"></textarea>
+          </div>
+
+          <button type="submit" id="btn-submit-plan" class="btn-submit">Thêm vào lịch trình</button>
         </form>
       </section>
 
-      <!-- Right Column: List -->
+      <!-- Right Column: Multi-Filter Toolbar & Itinerary List -->
       <section class="planner-card">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-          <h2 style="font-size: 1.3rem;">Danh sách của bạn</h2>
-          <input type="text" id="search-keyword" placeholder="🔍 Tìm kiếm..."
-            style="padding: 8px 15px; border-radius: 20px; border: 1px solid #ddd;">
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 18px;">
+          <h2 style="font-size: 1.25rem;">Danh Sách Hoạt Động</h2>
+          <input type="search" id="search-keyword" placeholder="🔍 Tìm không dấu / có dấu..."
+            aria-label="Tìm kiếm hoạt động"
+            style="padding: 9px 15px; border-radius: 999px; border: 1px solid #d1d5db; min-width: 220px;">
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px;">
+          <select id="filter-status" aria-label="Lọc theo trạng thái" style="padding: 8px 12px; border-radius: 10px; border: 1px solid #d1d5db;">
+            <option value="all">Tất cả trạng thái</option>
+            <option value="pending">⏳ Chưa đi</option>
+            <option value="done">✅ Đã hoàn thành</option>
+          </select>
+
+          <select id="filter-destination" aria-label="Lọc theo điểm đến" style="padding: 8px 12px; border-radius: 10px; border: 1px solid #d1d5db;">
+            <option value="all">Mọi điểm đến</option>
+            <option value="halong">Vịnh Hạ Long</option>
+            <option value="hoian">Phố cổ Hội An</option>
+            <option value="sapa">Sa Pa</option>
+            <option value="phuquoc">Phú Quốc</option>
+            <option value="danang">Đà Nẵng</option>
+            <option value="ninhbinh">Ninh Bình</option>
+            <option value="other">Điểm đến khác</option>
+          </select>
+
+          <select id="sort-by" aria-label="Sắp xếp" style="padding: 8px 12px; border-radius: 10px; border: 1px solid #d1d5db;">
+            <option value="date_asc">⏱️ Thời gian gần nhất</option>
+            <option value="cost_desc">💰 Chi phí cao → thấp</option>
+            <option value="priority_desc">🔥 Ưu tiên cao → thấp</option>
+          </select>
         </div>
 
         <div id="plan-list"></div>
 
-        <p id="empty-msg" style="text-align: center; color: #999; margin-top: 40px;">
-          Bạn chưa có kế hoạch nào. Hãy thêm ngay! ✨
+        <p id="empty-msg" style="display: none; text-align: center; color: var(--text-muted); margin: 36px 0;">
+          Chưa có hoạt động nào khớp bộ lọc. Hãy thêm mới hoặc bấm <strong>"Nạp lịch trình mẫu"</strong>! ✨
         </p>
       </section>
     </div>
-
   </main>
 
-  <footer style="text-align: center; padding: 40px; color: var(--text-muted); font-size: 0.9rem;">
-    <p>© 2026 My Travel Planner - Designed by Team Sivi</p>
+  <footer>
+    <p>© 2026 Vietnam Travel & Smart Trip Planner • Portfolio Edition by Nguyen Duc Duy</p>
   </footer>
 
-  <script src="assets/js/planner.js"></script>
-  <script>
-    document.addEventListener('DOMContentLoaded', function() {
-      const authBtn = document.getElementById('auth-btn');
-      if (localStorage.getItem('currentUser') || localStorage.getItem('adminUser')) {
-        authBtn.textContent = 'Đăng xuất';
-        authBtn.href = '#';
-        authBtn.onclick = function(e) {
-          e.preventDefault();
-          localStorage.removeItem('currentUser');
-          localStorage.removeItem('adminUser');
-          window.location.reload();
-        };
-      }
-    });
-  </script>
+  <script type="module" src="assets/js/planner.js"></script>
   <script src="assets/js/theme.js"></script>
 </body>
 

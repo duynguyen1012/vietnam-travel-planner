@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Khám Phá Việt Nam | Du lịch & Trải nghiệm</title>
+  <title>Khám Phá Việt Nam | Cổng Du Lịch & Lập Kế Hoạch Chuyến Đi Thông Minh</title>
   <link rel="stylesheet" href="assets/css/style.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </head>
@@ -12,116 +12,172 @@
 <body class="home-page">
 
   <nav>
-    <div class="nav-logo">Vietnam Travel</div>
+    <a href="index.html" class="nav-logo">Vietnam Travel ✈️</a>
     <div class="nav-links">
       <a href="index.html" class="active">Trang chủ</a>
-      <a href="planner.html" onclick="checkPlannerAuth(event)">Lập kế hoạch</a>
-      <a href="login.html" id="auth-btn">Đăng nhập</a>
+      <a href="#destinations">Điểm đến</a>
+      <a href="planner.html">Lập kế hoạch & Ngân sách</a>
+      <a href="#contact">Tư vấn</a>
+      <a href="login.html" id="auth-btn">Tài khoản</a>
     </div>
   </nav>
 
   <header class="hero">
     <div class="hero-content">
-      <h1>Vẻ Đẹp Việt Nam</h1>
-      <p>Khám phá những danh lam thắng cảnh tuyệt vời nhất của đất nước hình chữ S mang đậm đà bản sắc tự nhiên.</p>
-      <a href="#destinations" class="btn-primary">
-        Khám phá ngay   <i class="fas fa-arrow-right"></i>
-      </a>
+      <h1>Khám Phá Vẻ Đẹp Việt Nam</h1>
+      <p>Hệ thống cẩm nang 6 điểm đến biểu tượng Bắc – Trung – Nam kết hợp công cụ lập lịch trình, quản lý ngân sách & thống kê tiến độ trực quan.</p>
+      <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+        <a href="#destinations" class="btn-primary">
+          Khám phá điểm đến &nbsp;<i class="fas fa-compass"></i>
+        </a>
+        <a href="planner.html" class="btn-primary" style="background: rgba(255,255,255,0.18); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.5);">
+          Mở Travel Planner &nbsp;<i class="fas fa-chart-pie"></i>
+        </a>
+      </div>
     </div>
   </header>
 
   <main>
     <section id="destinations">
-      <h2 class="section-title">Điểm Đến Nổi Bật</h2>
+      <h2 class="section-title">Điểm Đến Nổi Bật Ba Miền</h2>
 
-      <div class="destinations-grid">
+      <!-- Interactive Region Filter & Instant Search -->
+      <div class="filter-bar-wrap">
+        <div class="region-chips" role="group" aria-label="Lọc theo miền">
+          <button type="button" class="chip-btn active" data-region="all">Tất cả (6)</button>
+          <button type="button" class="chip-btn" data-region="north">Miền Bắc (3)</button>
+          <button type="button" class="chip-btn" data-region="central">Miền Trung (2)</button>
+          <button type="button" class="chip-btn" data-region="south">Miền Nam (1)</button>
+        </div>
+        <div style="min-width: 260px; flex: 0 1 320px;">
+          <input type="search" id="dest-search" placeholder="🔍 Tìm địa danh, biển, núi, di sản..."
+            aria-label="Tìm kiếm điểm đến"
+            style="width: 100%; padding: 10px 16px; border-radius: 999px; border: 1px solid rgba(46, 138, 153, 0.3); font-size: 0.92rem;">
+        </div>
+      </div>
+
+      <div class="destinations-grid" id="destinations-grid">
         <!-- Card 1: Hạ Long -->
-        <article class="card" onclick="window.location.href='halong.html'" style="cursor: pointer;">
+        <article class="card dest-card" data-region="north" data-keywords="vinh ha long quang ninh di san du thuyen bien dao" onclick="window.location.href='halong.html'" style="cursor: pointer;">
           <div class="card-img-wrapper">
+            <span class="dest-badge-region">Miền Bắc • Di sản UNESCO</span>
             <img src="assets/img/halong.jpeg" alt="Vịnh Hạ Long - Di sản thiên nhiên thế giới">
           </div>
           <div class="card-content">
             <h3><i class="fas fa-map-marker-alt" style="color: var(--accent);"></i> Vịnh Hạ Long</h3>
-            <p>Di sản thiên nhiên thế giới với hàng nghìn hòn đảo đá vôi kỳ vĩ và non nước hữu tình.</p>
+            <p>Kỳ quan thiên nhiên thế giới với gần 2.000 hòn đảo đá vôi kỳ vĩ, du thuyền ngủ đêm và chèo Kayak vịnh Lan Hạ.</p>
+            <div class="card-meta-footer">
+              <span><i class="far fa-clock"></i> 3–4 ngày</span>
+              <span>Từ 2.500.000đ <i class="fas fa-arrow-right"></i></span>
+            </div>
           </div>
         </article>
 
         <!-- Card 2: Hội An -->
-        <article class="card" onclick="window.location.href='hoian.html'" style="cursor: pointer;">
+        <article class="card dest-card" data-region="central" data-keywords="pho co hoi an quang nam den long cao lau bien an bang" onclick="window.location.href='hoian.html'" style="cursor: pointer;">
           <div class="card-img-wrapper">
+            <span class="dest-badge-region">Miền Trung • Phố cổ Di sản</span>
             <img src="assets/img/hoian.jpg" alt="Phố cổ Hội An - Nét đẹp cổ kính">
           </div>
           <div class="card-content">
             <h3><i class="fas fa-map-marker-alt" style="color: var(--accent);"></i> Phố cổ Hội An</h3>
-            <p>Thành phố cổ kính với những ngôi nhà gỗ rêu phong, đèn lồng rực rỡ và ẩm thực đặc sắc.</p>
+            <p>Thương cảng cổ kính rực rỡ đèn lồng bên sông Hoài, rừng dừa Bảy Mẫu và tinh hoa ẩm thực xứ Quảng.</p>
+            <div class="card-meta-footer">
+              <span><i class="far fa-clock"></i> 3 ngày</span>
+              <span>Từ 2.200.000đ <i class="fas fa-arrow-right"></i></span>
+            </div>
           </div>
         </article>
 
         <!-- Card 3: Sa Pa -->
-        <article class="card" onclick="window.location.href='sapa.html'" style="cursor: pointer;">
+        <article class="card dest-card" data-region="north" data-keywords="sa pa lao cai fansipan san may ruong bac thang nui" onclick="window.location.href='sapa.html'" style="cursor: pointer;">
           <div class="card-img-wrapper">
+            <span class="dest-badge-region">Miền Bắc • Cao nguyên Tây Bắc</span>
             <img src="assets/img/sapa.jpg" alt="Sa Pa - Thị trấn trong sương">
           </div>
           <div class="card-content">
             <h3><i class="fas fa-map-marker-alt" style="color: var(--accent);"></i> Sa Pa</h3>
-            <p>Thị trấn vùng cao nổi tiếng với ruộng bậc thang chín vàng, đỉnh Fansipan và khí hậu mát mẻ.</p>
+            <p>Thị trấn mờ sương với ruộng bậc thang Mường Hoa, nóc nhà Đông Dương Fansipan 3.143m và bản làng Tây Bắc.</p>
+            <div class="card-meta-footer">
+              <span><i class="far fa-clock"></i> 3 ngày</span>
+              <span>Từ 2.400.000đ <i class="fas fa-arrow-right"></i></span>
+            </div>
           </div>
         </article>
 
         <!-- Card 4: Phú Quốc -->
-        <article class="card" onclick="window.location.href='phuquoc.html'" style="cursor: pointer;">
+        <article class="card dest-card" data-region="south" data-keywords="phu quoc kien giang dao ngoc bien bai sao sunset town" onclick="window.location.href='phuquoc.html'" style="cursor: pointer;">
           <div class="card-img-wrapper">
+            <span class="dest-badge-region">Miền Nam • Thiên đường Đảo Ngọc</span>
             <img src="assets/img/phuquoc.avif" alt="Phú Quốc - Đảo Ngọc">
           </div>
           <div class="card-content">
             <h3><i class="fas fa-map-marker-alt" style="color: var(--accent);"></i> Phú Quốc</h3>
-            <p>Hòn đảo ngọc với bãi biển cát trắng nước trong xanh, resort sang trọng và hải sản phong phú.</p>
+            <p>Đảo ngọc phương Nam với bãi biển Bãi Sao trong vắt, cáp treo vượt biển Hòn Thơm và hoàng hôn Địa Trung Hải.</p>
+            <div class="card-meta-footer">
+              <span><i class="far fa-clock"></i> 4 ngày</span>
+              <span>Từ 3.800.000đ <i class="fas fa-arrow-right"></i></span>
+            </div>
           </div>
         </article>
 
         <!-- Card 5: Đà Nẵng -->
-        <article class="card" onclick="window.location.href='danang.html'" style="cursor: pointer;">
+        <article class="card dest-card" data-region="central" data-keywords="da nang bien my khe ba na hills cau vang son tra" onclick="window.location.href='danang.html'" style="cursor: pointer;">
           <div class="card-img-wrapper">
+            <span class="dest-badge-region">Miền Trung • Thành phố Đáng sống</span>
             <img src="assets/img/danang.png" alt="Đà Nẵng - Thành phố đáng sống">
           </div>
           <div class="card-content">
             <h3><i class="fas fa-map-marker-alt" style="color: var(--accent);"></i> Đà Nẵng</h3>
-            <p>Thành phố của những cây cầu, bãi biển Mỹ Khê tuyệt đẹp và danh thắng Ngũ Hành Sơn hùng vĩ.</p>
+            <p>Thành phố của những cây cầu biểu tượng, biển Mỹ Khê quyến rũ, bán đảo Sơn Trà và đỉnh Bà Nà Hills.</p>
+            <div class="card-meta-footer">
+              <span><i class="far fa-clock"></i> 3–4 ngày</span>
+              <span>Từ 2.900.000đ <i class="fas fa-arrow-right"></i></span>
+            </div>
           </div>
         </article>
 
         <!-- Card 6: Ninh Bình -->
-        <article class="card" onclick="window.location.href='ninhbinh.html'" style="cursor: pointer;">
+        <article class="card dest-card" data-region="north" data-keywords="ninh binh trang an tam coc hang mua co do hoa lu" onclick="window.location.href='ninhbinh.html'" style="cursor: pointer;">
           <div class="card-img-wrapper">
+            <span class="dest-badge-region">Miền Bắc • Di sản Kép UNESCO</span>
             <img src="assets/img/ninhbinh.png" alt="Ninh Bình - Vịnh Hạ Long trên cạn">
           </div>
           <div class="card-content">
             <h3><i class="fas fa-map-marker-alt" style="color: var(--accent);"></i> Ninh Bình</h3>
-            <p>Vẻ đẹp non nước hữu tình của Tràng An, Tam Cốc và Hang Múa với những dãy núi đá vôi đồ sộ.</p>
+            <p>Quần thể danh thắng Tràng An, Tam Cốc mùa lúa chín, đỉnh Ngọa Long Hang Múa và cố đô Hoa Lư lịch sử.</p>
+            <div class="card-meta-footer">
+              <span><i class="far fa-clock"></i> 2 ngày</span>
+              <span>Từ 1.600.000đ <i class="fas fa-arrow-right"></i></span>
+            </div>
           </div>
         </article>
       </div>
+
+      <p id="dest-empty-state" style="display: none; text-align: center; color: var(--text-muted); margin: 2rem 0 4rem;">
+        Không tìm thấy điểm đến phù hợp với từ khóa vừa nhập.
+      </p>
     </section>
 
     <section id="contact" class="contact-section">
-      <h2 class="section-title" style="margin-bottom: 1.5rem;">Liên Hệ Tư Vấn</h2>
-      <p>Để lại thông tin để nhận tư vấn lịch trình chi tiết và ưu đãi hấp dẫn ngay hôm nay.</p>
+      <h2 class="section-title" style="margin-bottom: 1.5rem;">Đăng Ký Tư Vấn Lịch Trình</h2>
+      <p>Để lại nhu cầu chuyến đi để nhận gợi ý hành trình tối ưu hoặc mở sang công cụ Lập kế hoạch ngay sau khi gửi.</p>
 
-      <form class="contact-form">
+      <div id="contact-feedback" style="display: none; max-width: 600px; margin: 0 auto 1.5rem; padding: 14px 18px; border-radius: 12px; font-weight: 600;"></div>
+
+      <form id="contact-form" class="contact-form" novalidate>
         <div class="form-group" style="display: flex; gap: 1.5rem; flex-wrap: wrap;">
-          <input type="text" id="name" name="name" placeholder="Họ và tên của bạn" style="flex: 1; min-width: 250px;"
-            required>
-          <input type="tel" id="phone" name="phone" placeholder="Số điện thoại" style="flex: 1; min-width: 250px;"
-            required>
+          <input type="text" id="name" name="name" placeholder="Họ và tên của bạn" style="flex: 1; min-width: 250px;" required>
+          <input type="tel" id="phone" name="phone" placeholder="Số điện thoại (9–12 chữ số)" style="flex: 1; min-width: 250px;" required>
         </div>
 
         <div class="form-group">
-          <input type="email" id="email" name="email" placeholder="Địa chỉ Email" required>
+          <input type="email" id="email" name="email" placeholder="Địa chỉ Email nhận lịch trình" required>
         </div>
 
         <div class="form-group" style="display: flex; gap: 1.5rem; flex-wrap: wrap;">
           <select id="destination" name="destination"
-            style="flex: 1; min-width: 250px; padding: 16px 20px; border: 2px solid transparent; border-radius: var(--radius-md); font-family: inherit; font-size: 1rem; background: var(--bg-body); transition: var(--transition); color: var(--text-main); box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.02);"
+            style="flex: 1; min-width: 250px; padding: 16px 20px; border: 2px solid transparent; border-radius: var(--radius-md); font-family: inherit; font-size: 1rem; background: var(--bg-body); color: var(--text-main);"
             required>
             <option value="" disabled selected>Chọn điểm đến quan tâm</option>
             <option value="halong">Vịnh Hạ Long</option>
@@ -130,53 +186,125 @@
             <option value="phuquoc">Phú Quốc</option>
             <option value="danang">Đà Nẵng</option>
             <option value="ninhbinh">Ninh Bình</option>
-            <option value="other">Tư vấn điểm đến khác</option>
+            <option value="other">Tư vấn hành trình liên tuyến</option>
           </select>
-          <input type="number" id="guests" name="guests" placeholder="Số lượng khách dự kiến" min="1"
+          <input type="number" id="guests" name="guests" placeholder="Số lượng khách dự kiến (>= 1)" min="1" max="100"
             style="flex: 1; min-width: 250px;" required>
         </div>
 
         <div class="form-group">
-          <input type="text" id="date" name="date" placeholder="Ngày dự kiến khởi hành (VD: 15/05/2026)"
-            onfocus="(this.type='date')" onblur="(this.type='text')" required>
+          <input type="date" id="date" name="date" aria-label="Ngày dự kiến khởi hành" required>
         </div>
 
         <div class="form-group">
-          <textarea id="message" name="message" rows="4" placeholder="Lời nhắn hoặc yêu cầu của bạn..."
-            required></textarea>
+          <textarea id="message" name="message" rows="4" placeholder="Ghi chú mong muốn (ngân sách, phong cách nghỉ dưỡng/khám phá)..." required></textarea>
         </div>
 
-        <button type="submit" class="btn-submit">Đăng Ký Nhận Tư Vấn   <i class="fas fa-paper-plane"></i></button>
+        <button type="submit" class="btn-submit">Gửi Yêu Cầu Tư Vấn &nbsp;<i class="fas fa-paper-plane"></i></button>
       </form>
     </section>
   </main>
 
   <footer>
-    <p>© 2026 Vietnam Travel - Designed with ❤️ by Team Sivi</p>
+    <p>© 2026 Vietnam Travel & Smart Trip Planner • Portfolio Edition by Nguyen Duc Duy (orig. Team Sivi)</p>
   </footer>
 
   <script>
-    document.addEventListener('DOMContentLoaded', function() {
+    document.addEventListener('DOMContentLoaded', function () {
       const authBtn = document.getElementById('auth-btn');
-      if (localStorage.getItem('currentUser') || localStorage.getItem('adminUser')) {
-        authBtn.textContent = 'Đăng xuất';
+      const rawUser = localStorage.getItem('currentUser') || localStorage.getItem('adminUser');
+      if (rawUser) {
+        let label = 'Đăng xuất';
+        try {
+          const parsed = JSON.parse(rawUser);
+          const name = parsed.name || parsed.admin || parsed.email;
+          if (name) label = 'Chào ' + String(name).split('@')[0] + ' (Thoát)';
+        } catch (_) {}
+        authBtn.textContent = label;
         authBtn.href = '#';
-        authBtn.onclick = function(e) {
+        authBtn.onclick = function (e) {
           e.preventDefault();
           localStorage.removeItem('currentUser');
           localStorage.removeItem('adminUser');
           window.location.reload();
         };
       }
-    });
 
-    function checkPlannerAuth(e) {
-      if (!localStorage.getItem('currentUser')) {
-        e.preventDefault();
-        alert('Vui lòng đăng nhập để sử dụng tính năng Lập kế hoạch!');
-        window.location.href = 'login.html';
+      // Region filter & accent-insensitive instant destination search
+      const chips = document.querySelectorAll('.chip-btn');
+      const cards = document.querySelectorAll('.dest-card');
+      const searchBox = document.getElementById('dest-search');
+      const emptyEl = document.getElementById('dest-empty-state');
+      let activeRegion = 'all';
+
+      function normalizeText(s) {
+        return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().trim();
       }
-    }
+
+      function applyCardFilter() {
+        const q = normalizeText(searchBox.value);
+        let visible = 0;
+        cards.forEach((card) => {
+          const matchRegion = activeRegion === 'all' || card.dataset.region === activeRegion;
+          const text = normalizeText(card.textContent + ' ' + (card.dataset.keywords || ''));
+          const matchQuery = !q || text.includes(q);
+          const show = matchRegion && matchQuery;
+          card.style.display = show ? '' : 'none';
+          if (show) visible += 1;
+        });
+        emptyEl.style.display = visible === 0 ? 'block' : 'none';
+      }
+
+      chips.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          chips.forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          activeRegion = btn.dataset.region;
+          applyCardFilter();
+        });
+      });
+      searchBox.addEventListener('input', applyCardFilter);
+
+      // Interactive consultation form validation & local persistence
+      const cForm = document.getElementById('contact-form');
+      const feedback = document.getElementById('contact-feedback');
+      function showFeedback(ok, text) {
+        feedback.style.display = 'block';
+        feedback.style.background = ok ? '#dcfce7' : '#fee2e2';
+        feedback.style.color = ok ? '#166534' : '#991b1b';
+        feedback.textContent = text;
+      }
+
+      cForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const name = document.getElementById('name').value.trim();
+        const phone = document.getElementById('phone').value.trim();
+        const email = document.getElementById('email').value.trim();
+        const destination = document.getElementById('destination').value;
+        const guests = Number(document.getElementById('guests').value);
+        const dateVal = document.getElementById('date').value;
+        const msg = document.getElementById('message').value.trim();
+
+        if (!name || !/^[0-9+\s()-]{9,15}$/.test(phone)) {
+          showFeedback(false, 'Vui lòng nhập họ tên và số điện thoại hợp lệ (9–12 chữ số).');
+          return;
+        }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          showFeedback(false, 'Vui lòng nhập địa chỉ Email hợp lệ.');
+          return;
+        }
+        if (!destination || Number.isNaN(guests) || guests < 1 || !dateVal || !msg) {
+          showFeedback(false, 'Vui lòng điền đầy đủ điểm đến, số khách (>= 1), ngày khởi hành và yêu cầu.');
+          return;
+        }
+
+        const existing = JSON.parse(localStorage.getItem('consultationLeads') || '[]');
+        existing.unshift({ name, phone, email, destination, guests, date: dateVal, message: msg, createdAt: new Date().toISOString() });
+        localStorage.setItem('consultationLeads', JSON.stringify(existing));
+        showFeedback(true, '✅ Đã ghi nhận yêu cầu tư vấn của ' + name + '! Bạn cũng có thể tự thiết kế lịch trình ngay tại mục Lập kế hoạch.');
+        cForm.reset();
+      });
+    });
   </script>
   <script src="assets/js/theme.js"></script>
 </body>

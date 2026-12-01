@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380" width="1200" height="380" role="img" aria-label="Vietnam Travel Discovery and Smart Trip/Budget Planner Architecture Banner">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b2545"/>
+      <stop offset="52%" stop-color="#134e5e"/>
+      <stop offset="100%" stop-color="#0f766e"/>
+    </linearGradient>
+    <linearGradient id="cardBg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.13"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.06"/>
+    </linearGradient>
+    <linearGradient id="accentGold" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#fbbf24"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1200" height="380" rx="22" fill="url(#bgGrad)"/>
+  <circle cx="1090" cy="65" r="140" fill="#2dd4bf" opacity="0.09"/>
+  <circle cx="110" cy="330" r="160" fill="#38bdf8" opacity="0.08"/>
+
+  <!-- Header -->
+  <rect x="48" y="32" width="188" height="28" rx="14" fill="#10b981" fill-opacity="0.22" stroke="#34d399" stroke-opacity="0.5"/>
+  <text x="142" y="51" text-anchor="middle" fill="#a7f3d0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="0.8">PORTFOLIO EDITION v2.0</text>
+
+  <text x="48" y="96" fill="#ffffff" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="31" font-weight="800">Vietnam Travel Discovery &amp; Smart Budget Planner</text>
+  <text x="48" y="124" fill="#cbd5e1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="15.5">6 Curated Heritage Destinations • End-to-End CRUD Itinerary &amp; VND Budget Analytics • Automated QA &amp; Security Gate</text>
+
+  <!-- Pillar 1: Discovery & Deep-Linking -->
+  <rect x="48" y="152" width="348" height="192" rx="16" fill="url(#cardBg)" stroke="#94a3b8" stroke-opacity="0.28"/>
+  <rect x="68" y="172" width="38" height="38" rx="10" fill="#0ea5e9" fill-opacity="0.25"/>
+  <text x="87" y="197" text-anchor="middle" font-size="19">🗺️</text>
+  <text x="118" y="188" fill="#ffffff" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="16.5" font-weight="700">1. Multi-Region Discovery</text>
+  <text x="118" y="207" fill="#94a3b8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5">index.html + 6 Destination Guides</text>
+
+  <text x="68" y="238" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13.5">• North / Central / South region filter chips</text>
+  <text x="68" y="262" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13.5">• Vietnamese accent-insensitive search</text>
+  <text x="68" y="286" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13.5">• 36 attraction modals w/ hero fallback</text>
+  <text x="68" y="310" fill="#fbbf24" font-family="Consolas, monospace" font-size="12.5">→ planner.html?dest=&amp;title=&amp;note=</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <path d="M 402 248 L 420 248" stroke="url(#accentGold)" stroke-width="2.5" stroke-linecap="round"/>
+  <polygon points="420,243 428,248 420,253" fill="#fbbf24"/>
+
+  <!-- Pillar 2: Smart Itinerary & Dual Chart.js KPI Engine -->
+  <rect x="432" y="152" width="356" height="192" rx="16" fill="url(#cardBg)" stroke="#94a3b8" stroke-opacity="0.28"/>
+  <rect x="452" y="172" width="38" height="38" rx="10" fill="#f59e0b" fill-opacity="0.25"/>
+  <text x="471" y="197" text-anchor="middle" font-size="19">📊</text>
+  <text x="502" y="188" fill="#ffffff" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="16.5" font-weight="700">2. Smart Trip &amp; Budget Engine</text>
+  <text x="502" y="207" fill="#94a3b8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5">planner-core.mjs + Dual Chart.js</text>
+
+  <text x="452" y="238" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13.5">• Full CRUD (Create, Filter/Sort, Edit, Delete)</text>
+  <text x="452" y="262" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13.5">• 4 live VND budget &amp; progress KPI cards</text>
+  <text x="452" y="286" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13.5">• Doughnut Completion + Category Cost Bar</text>
+  <text x="452" y="310" fill="#34d399" font-family="Consolas, monospace" font-size="12.5">⬇ UTF-8 BOM Excel CSV + Demo Seeder</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <path d="M 794 248 L 812 248" stroke="url(#accentGold)" stroke-width="2.5" stroke-linecap="round"/>
+  <polygon points="812,243 820,248 812,253" fill="#fbbf24"/>
+
+  <!-- Pillar 3: BA Rules, Security & Automated QA Gate -->
+  <rect x="824" y="152" width="328" height="192" rx="16" fill="url(#cardBg)" stroke="#34d399" stroke-opacity="0.45"/>
+  <rect x="844" y="172" width="38" height="38" rx="10" fill="#10b981" fill-opacity="0.28"/>
+  <text x="863" y="197" text-anchor="middle" font-size="19">🛡️</text>
+  <text x="894" y="188" fill="#ffffff" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="16.5" font-weight="700">3. BA Spec &amp; QA CI Gate</text>
+  <text x="894" y="207" fill="#94a3b8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5">node:test + GitHub Actions CI</text>
+
+  <text x="844" y="238" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13.5">• 7 documented Business Rules (BR-01..07)</text>
+  <text x="844" y="262" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13.5">• DOM XSS &amp; CSV formula-injection guards</text>
+  <text x="844" y="286" fill="#e2e8f0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13.5">• Static crawler for 10 pages &amp; local assets</text>
+  <text x="844" y="310" fill="#a7f3d0" font-family="Consolas, monospace" font-size="12.5">✔ 11/11 Automated Tests PASS</text>
+</svg>
