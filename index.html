@@ -18,21 +18,47 @@
       <a href="#destinations">Điểm đến</a>
       <a href="planner.html">Lập kế hoạch & Ngân sách</a>
       <a href="#contact">Tư vấn</a>
+      <a href="qa-report.html" class="nav-qa-pill"><i class="fas fa-vial"></i> QA & BA Hub</a>
       <a href="login.html" id="auth-btn">Tài khoản</a>
     </div>
   </nav>
 
   <header class="hero">
     <div class="hero-content">
+      <div class="hero-eyebrow">
+        <i class="fas fa-sparkles"></i> Cẩm Nang Di Sản Ba Miền & Quản Trị Ngân Sách Chuyến Đi v2.5
+      </div>
       <h1>Khám Phá Vẻ Đẹp Việt Nam</h1>
-      <p>Hệ thống cẩm nang 6 điểm đến biểu tượng Bắc – Trung – Nam kết hợp công cụ lập lịch trình, quản lý ngân sách & thống kê tiến độ trực quan.</p>
+      <p>Trải nghiệm liền mạch từ tra cứu 36 địa danh biểu tượng Bắc – Trung – Nam đến thiết kế lịch trình thông minh, kiểm soát trần chi tiêu & cảnh báo trùng khung giờ theo thời gian thực.</p>
       <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
         <a href="#destinations" class="btn-primary">
           Khám phá điểm đến &nbsp;<i class="fas fa-compass"></i>
         </a>
-        <a href="planner.html" class="btn-primary" style="background: rgba(255,255,255,0.18); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.5);">
-          Mở Travel Planner &nbsp;<i class="fas fa-chart-pie"></i>
+        <a href="planner.html" class="btn-primary" style="background: rgba(255,255,255,0.18); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.5);">
+          Mở Smart Planner &nbsp;<i class="fas fa-chart-pie"></i>
         </a>
+        <a href="qa-report.html" class="btn-primary" style="background: rgba(16,185,129,0.28); backdrop-filter: blur(10px); border: 1px solid rgba(110,231,183,0.65);">
+          Xem QA & BA Live Hub &nbsp;<i class="fas fa-shield-alt"></i>
+        </a>
+      </div>
+
+      <div class="hero-stats-ribbon" aria-label="Thông số nổi bật hệ thống">
+        <div class="hero-stat-item">
+          <div class="hero-stat-num">6 Vùng Di Sản</div>
+          <div class="hero-stat-lbl">Bắc • Trung • Nam</div>
+        </div>
+        <div class="hero-stat-item">
+          <div class="hero-stat-num">36 Địa Danh</div>
+          <div class="hero-stat-lbl">Deep-link 1 chạm vào lịch trình</div>
+        </div>
+        <div class="hero-stat-item">
+          <div class="hero-stat-num">Full CRUD + KPI</div>
+          <div class="hero-stat-lbl">Cảnh báo trần ngân sách & trùng giờ</div>
+        </div>
+        <div class="hero-stat-item">
+          <div class="hero-stat-num">Playwright E2E</div>
+          <div class="hero-stat-lbl">Kiểm thử tự động chuẩn ISTQB</div>
+        </div>
       </div>
     </div>
   </header>
@@ -157,6 +183,36 @@
       <p id="dest-empty-state" style="display: none; text-align: center; color: var(--text-muted); margin: 2rem 0 4rem;">
         Không tìm thấy điểm đến phù hợp với từ khóa vừa nhập.
       </p>
+    </section>
+
+    <section id="highlights" aria-label="Điểm nhấn sản phẩm và kiểm định chất lượng">
+      <h2 class="section-title">Trải Nghiệm Lập Kế Hoạch Thế Hệ Mới</h2>
+      <div class="feature-pillar-grid">
+        <article class="feature-pillar-card">
+          <div class="pillar-icon"><i class="fas fa-route"></i></div>
+          <h3 style="margin-bottom: 0.6rem; font-size: 1.2rem;">Khám Phá & Deep-Link 1 Chạm</h3>
+          <p style="color: var(--text-muted); font-size: 0.94rem;">
+            Tra cứu tiếng Việt không dấu tức thì, mở hộp thoại chi tiết cho 36 danh thắng và chuyển thẳng điểm yêu thích sang bảng Lịch trình kèm khung giờ gợi ý.
+          </p>
+        </article>
+        <article class="feature-pillar-card">
+          <div class="pillar-icon"><i class="fas fa-wallet"></i></div>
+          <h3 style="margin-bottom: 0.6rem; font-size: 1.2rem;">Trần Ngân Sách & Chống Trùng Giờ</h3>
+          <p style="color: var(--text-muted); font-size: 0.94rem;">
+            Theo dõi thanh tiến độ chi tiêu 3 ngưỡng (An toàn • Sắp chạm trần ≥80% • Vượt ngân sách), tự động gắn nhãn cảnh báo khi 2 hoạt động cách nhau dưới 60 phút.
+          </p>
+        </article>
+        <article class="feature-pillar-card">
+          <div class="pillar-icon"><i class="fas fa-vial"></i></div>
+          <h3 style="margin-bottom: 0.6rem; font-size: 1.2rem;">Kiểm Định Chất Lượng QA & BA</h3>
+          <p style="color: var(--text-muted); font-size: 0.94rem; margin-bottom: 1rem;">
+            Được thiết kế kèm đặc tả SRS/User Stories, bảng phân vùng tương đương & giá trị biên (EP/BVA), báo cáo lỗi thực tế và bộ kiểm thử tự động Playwright E2E.
+          </p>
+          <a href="qa-report.html" style="font-weight: 700; color: var(--accent); font-size: 0.9rem;">
+            Khám phá Cổng QA & BA Live Hub &rarr;
+          </a>
+        </article>
+      </div>
     </section>
 
     <section id="contact" class="contact-section">

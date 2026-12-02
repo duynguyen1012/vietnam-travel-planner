@@ -182,6 +182,115 @@ export function computePlannerKpis(plans) {
   };
 }
 
+/**
+ * BR-08: Evaluates total planned expenditure against a user-configured Trip Budget Cap.
+ * Boundary Value Analysis (BVA) thresholds:
+ *  - ratio < 0.80  -> 'safe'
+ *  - 0.80 <= ratio <= 1.00 -> 'warning'
+ *  - ratio > 1.00  -> 'over_budget'
+ */
+export function evaluateBudgetCap(totalBudgetVnd, budgetCapVnd) {
+  const total = Math.max(0, Math.round(Number(totalBudgetVnd) || 0));
+  const cap = Math.round(Number(budgetCapVnd) || 0);
+
+  if (!Number.isFinite(cap) || cap <= 0) {
+    return {
+      status: 'unconfigured',
+      budgetCapVnd: 0,
+      totalBudgetVnd: total,
+      usagePct: 0,
+      barWidthPct: 0,
+      remainingCapVnd: 0,
+      overBudgetVnd: 0,
+      label: 'Chưa giới hạn trần',
+    };
+  }
+
+  const ratio = total / cap;
+  const usagePct = Math.round(ratio * 1000) / 10;
+  const barWidthPct = Math.min(100, Math.max(0, Math.round(ratio * 100)));
+
+  if (total > cap) {
+    return {
+      status: 'over_budget',
+      budgetCapVnd: cap,
+      totalBudgetVnd: total,
+      usagePct,
+      barWidthPct: 100,
+      remainingCapVnd: 0,
+      overBudgetVnd: total - cap,
+      label: 'Vượt ngân sách trần',
+    };
+  }
+
+  if (ratio >= 0.8) {
+    return {
+      status: 'warning',
+      budgetCapVnd: cap,
+      totalBudgetVnd: total,
+      usagePct,
+      barWidthPct,
+      remainingCapVnd: cap - total,
+      overBudgetVnd: 0,
+      label: 'Sắp chạm trần (≥80%)',
+    };
+  }
+
+  return {
+    status: 'safe',
+    budgetCapVnd: cap,
+    totalBudgetVnd: total,
+    usagePct,
+    barWidthPct,
+    remainingCapVnd: cap - total,
+    overBudgetVnd: 0,
+    label: 'Trong ngưỡng an toàn',
+  };
+}
+
+/**
+ * BR-09: Detects time-slot conflicts among pending activities scheduled within < windowMinutes.
+ * Completed ('done') items are excluded from conflict warnings.
+ */
+export function detectScheduleConflicts(plans, windowMinutes = 60) {
+  const safePlans = Array.isArray(plans) ? plans : [];
+  const thresholdMs = Math.max(1, Number(windowMinutes) || 60) * 60_000;
+
+  const activeTimed = safePlans
+    .filter((p) => p && p.status !== 'done' && p.deadline)
+    .map((p) => ({ item: p, timeMs: new Date(p.deadline).getTime() }))
+    .filter((entry) => Number.isFinite(entry.timeMs))
+    .sort((a, b) => a.timeMs - b.timeMs);
+
+  const conflictIdSet = new Set();
+  const conflictPairs = [];
+
+  for (let i = 0; i < activeTimed.length; i += 1) {
+    for (let j = i + 1; j < activeTimed.length; j += 1) {
+      const diffMs = activeTimed[j].timeMs - activeTimed[i].timeMs;
+      if (diffMs < thresholdMs) {
+        const aId = String(activeTimed[i].item.id);
+        const bId = String(activeTimed[j].item.id);
+        conflictIdSet.add(aId);
+        conflictIdSet.add(bId);
+        conflictPairs.push({
+          firstId: aId,
+          secondId: bId,
+          diffMinutes: Math.round(diffMs / 60_000),
+        });
+      } else {
+        break;
+      }
+    }
+  }
+
+  return {
+    conflictIds: [...conflictIdSet],
+    conflictCount: conflictIdSet.size,
+    conflictPairs,
+  };
+}
+
 export function buildPlansCsv(plans) {
   const header = [
     'ID',

@@ -1,0 +1,110 @@
+# Software Requirements Specification (SRS), User Stories & BA Traceability
+
+> **Product:** Vietnam Travel Discovery & Smart Trip/Budget Planner (`v2.5`)
+> **Business Analyst:** Nguyen Duc Duy (`@duynguyen1012`)
+> **Live Product:** https://duynguyen1012.github.io/vietnam-travel-planner/
+
+---
+
+## 1. Business Problem & As-Is vs. To-Be Process Analysis
+
+### 1.1 Problem Statement
+Independent travelers planning multi-region trips in Vietnam face high cognitive friction: destination inspiration lives in static articles, activity schedules live in note apps without conflict checks, and trip budgets live in disconnected spreadsheets without real-time ceiling alerts.
+
+### 1.2 Process Improvement Summary (`As-Is v1.0` → `To-Be v2.5`)
+
+| Process Step | As-Is Legacy Prototype (`v1.0`) | To-Be Re-Engineered System (`v2.5`) | Measurable UX / Business Value |
+| :--- | :--- | :--- | :--- |
+| **1. Destination Discovery** | Manual scrolling across 6 static cards; no region or keyword search | Region chips (*North / Central / South*) + instant unaccented Vietnamese search | Finds target destination in `< 2 seconds` |
+| **2. Landmark Selection** | Read-only modal; user must memorize & re-type landmark into Planner | 1-click Deep-Link CTA (`?dest=&title=&note=`) auto-fills Planner form | Eliminates manual copy-paste & context switching |
+| **3. Itinerary Scheduling** | Add/Delete only; no overlap detection | Full CRUD (including Edit) + automatic `< 60 min` schedule conflict detection | Prevents unrealistic back-to-back bookings |
+| **4. Financial Control** | Zero cost fields; broken static chart | Per-item VNĐ cost + Category Bar Chart + 3-State Trip Budget Cap progress bar | Immediate visual warning at `≥80%` and `>100%` of budget |
+| **5. Sharing & Hand-off** | Locked inside browser `localStorage` | UTF-8 BOM Excel CSV export + print-optimized A4/PDF stylesheet | Ready for group sharing & offline travel |
+
+---
+
+## 2. Target User Personas
+
+1. **Minh Anh (22, Budget Solo Traveler / University Student):**
+   - *Goals:* Visit Hội An & Đà Nẵng under an `8,000,000 VNĐ` total ceiling; search landmarks quickly without typing Vietnamese diacritics; export expenses to Excel.
+   - *Key Features Used:* Unaccented search, Trip Budget Cap (`8M` preset + `Warning`/`Over Budget` alerts), CSV export.
+2. **Hoàng Nam (27, Family Trip Coordinator):**
+   - *Goals:* Plan a structured 4-day Hạ Long / Ninh Bình family itinerary with realistic transit buffers and printable daily schedules.
+   - *Key Features Used:* 36 landmark modals, Deep-link to Planner, `< 60 min` Schedule Conflict alerts, `In / Lưu PDF`.
+
+---
+
+## 3. System Flow & Interaction Modeling
+
+### 3.1 Sequence Diagram: Discovery Deep-Link to Real-Time Budget & Conflict Engine
+
+```mermaid
+sequenceDiagram
+    actor Traveler
+    participant Guide as Destination Page & Modal
+    participant UI as Planner UI (planner.js)
+    participant Core as Domain Engine (planner-core.mjs)
+    participant Store as Browser localStorage
+
+    Traveler->>Guide: Clicks landmark card & "Thêm điểm này vào Lịch trình"
+    Guide->>UI: Navigates to planner.html?dest=hoian&title=...&note=...
+    UI->>UI: applyUrlPrefillIfPresent() populates Destination, Title & Notes
+    Traveler->>UI: Enters Scheduled Time, Priority & Estimated VND Cost -> Submit
+    UI->>Core: validatePlanInput(payload, { allowPastDate: isEditing })
+    alt Validation Fails (BR-01..BR-03)
+        Core-->>UI: { valid: false, error, message }
+        UI-->>Traveler: Displays non-blocking error toast
+    else Validation Succeeds
+        Core-->>UI: { valid: true, item }
+        UI->>Store: Persist updated travelPlans JSON
+        UI->>Core: computePlannerKpis(plans) + evaluateBudgetCap() + detectScheduleConflicts()
+        Core-->>UI: KPIs + Budget Status (Safe/Warning/Over) + Conflict IDs
+        UI-->>Traveler: Renders escaped DOM list, Conflict badges & Dual Chart.js visuals
+    end
+```
+
+---
+
+## 4. User Stories & Gherkin (`Given / When / Then`) Acceptance Criteria
+
+### `US-01` — Regional & Diacritic-Insensitive Destination Discovery
+> **As a** traveler researching Vietnam, **I want to** filter destinations by region and search keywords without Vietnamese accents, **so that** I can locate matching guides effortlessly.
+- **AC-01.1:** **Given** the user is on `index.html`, **When** they click `Miền Trung (2)`, **Then** only *Phố cổ Hội An* and *Đà Nẵng* cards remain visible.
+- **AC-01.2:** **Given** any active filter, **When** the user types `"bai sao"` or `"fansipan"`, **Then** matching cards appear regardless of uppercase/lowercase or Vietnamese diacritics.
+
+### `US-02` — One-Click Landmark-to-Planner Deep-Linking
+> **As a** trip planner browsing a destination guide, **I want to** send a specific attraction modal directly into the Planner, **so that** I do not have to re-enter its name and destination manually.
+- **AC-02.1:** **Given** an open attraction modal on `<slug>.html`, **When** the user clicks *"Thêm điểm này vào Lịch trình"*, **Then** `planner.html` opens with `#plan-destination = <slug>`, `#title = <landmark>`, and `#description = <recommended_time>`.
+
+### `US-03` — Full Itinerary CRUD with Historical Edit Support
+> **As a** traveler adjusting my trip, **I want to** create, filter, sort, edit, complete, and delete activities—including updating actual costs on past stops—**so that** my itinerary stays accurate throughout the journey.
+- **AC-03.1:** **Given** Create mode (`allowPastDate = false`), **When** the user submits a past timestamp, **Then** the system blocks submission with `PAST_DATETIME`.
+- **AC-03.2:** **Given** Edit mode (`allowPastDate = true`), **When** the user updates the cost of an already-past or completed item, **Then** the update succeeds while preserving `id` and `status`.
+
+### `US-04` — Three-State Trip Budget Ceiling Control
+> **As a** budget-conscious traveler, **I want to** set a maximum VNĐ trip cap and see proactive color-coded alerts, **so that** I avoid overspending before booking.
+- **AC-04.1:** **Given** a configured `budgetCapVnd > 0`, **When** total planned cost is `< 80%`, `80%–100%`, or `> 100%` of the cap, **Then** the progress bar transitions cleanly across `safe` (green), `warning` (amber), and `over_budget` (red with exact `+VNĐ` overrun).
+
+### `US-05` — Automatic `< 60 Minute` Schedule Conflict Detection
+> **As a** group coordinator, **I want** the system to flag pending activities scheduled less than 60 minutes apart, **so that** I can spot impossible transit overlaps early.
+- **AC-05.1:** **Given** two `pending` activities scheduled `0..59` minutes apart, **When** the list renders, **Then** both items display the `Sát giờ (<60p)` badge and the summary warning banner appears; once either item is marked `done`, the conflict clears automatically.
+
+### `US-06` — Spreadsheet-Safe CSV Export & Printable Itinerary
+> **As a** traveler sharing plans with companions, **I want to** export filtered items to an Excel-ready CSV or print a clean A4 summary, **so that** everyone can view the schedule offline.
+- **AC-06.1:** **Given** Vietnamese characters and potentially unsafe leading symbols (`=`, `+`, `-`, `@`), **When** `Xuất CSV (Excel)` is clicked, **Then** the downloaded file starts with UTF-8 BOM `\uFEFF` and neutralizes formula prefixes with `'`.
+
+---
+
+## 5. Business Rules Catalog (`BR-01` .. `BR-09`) & Requirements Traceability Matrix (`RTM`)
+
+| Rule ID | Business Rule Definition | User Story | Implementation Module | Automated QA Verification |
+| :--- | :--- | :---: | :--- | :--- |
+| **BR-01** | `title` required after trim, `1..120` chars | `US-03` | `validatePlanInput()` | `TC-TRV-01`, `TC-TRV-02` |
+| **BR-02** | Reject past `deadline` on Create; allow on Edit (`allowPastDate`) | `US-03` | `validatePlanInput()` | `TC-TRV-02`, `TC-TRV-03` |
+| **BR-03** | `estimatedCost` integer VNĐ in `0..1,000,000,000` | `US-03`, `US-04` | `validatePlanInput()` | `TC-TRV-01`, `TC-TRV-02` |
+| **BR-04** | Accent-insensitive (`NFD` + `đ→d`) search & multi-sort | `US-01`, `US-03` | `stripVietnameseAccents()`, `filterAndSortPlans()` | `TC-TRV-04`, `E2E-01` |
+| **BR-05** | Zero-division-safe KPIs (`0%` when empty) + `.destroy()` charts | `US-03`, `US-04` | `computePlannerKpis()`, `planner.js` | `TC-TRV-05`, `TC-TRV-11`, `E2E-02` |
+| **BR-06** | `escapeHtml()` DOM XSS defense + `\uFEFF` BOM & CSV formula guard | `US-06` | `escapeHtml()`, `buildPlansCsv()` | `TC-TRV-06`, `TC-TRV-07`, `E2E-04` |
+| **BR-07** | Verified landmark imagery + `onerror` local hero fallback + deep-links | `US-02` | `modal.js`, `*.html` | `TC-TRV-09`, `TC-TRV-10`, `E2E-01` |
+| **BR-08** | 3-State Trip Budget Cap (`<80%` safe, `80–100%` warning, `>100%` over) | `US-04` | `evaluateBudgetCap()` | `TC-TRV-12`, `E2E-03`, `E2E-05` |
+| **BR-09** | Pending schedule conflict alert when `|t2 - t1| < 60 min` | `US-05` | `detectScheduleConflicts()` | `TC-TRV-13`, `E2E-03`, `E2E-05` |

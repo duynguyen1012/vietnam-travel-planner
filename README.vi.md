@@ -1,88 +1,145 @@
-# Cổng Khám Phá Du Lịch Việt Nam & Lập Kế Hoạch Ngân Sách Thông Minh (`v2.0`)
+<div align="center">
 
-<p align="left">
-  <a href="README.md">🇬🇧 English</a> ·
+# ✈️ Cổng Khám Phá Du Lịch Việt Nam & Quản Trị Ngân Sách Thông Minh (`v2.5`)
+
+**Dự Án Thực Chiến Kết Hợp Kiểm Thử Phần Mềm Chuẩn ISTQB / Playwright E2E (QA Testing) & Phân Tích Nghiệp Vụ Hệ Thống (Business Analysis)**
+
+<p>
+  <a href="README.md"><strong>🇬🇧 English</strong></a> ·
   <a href="README.vi.md"><strong>🇻🇳 Tiếng Việt</strong></a> ·
-  <a href="https://duynguyen1012.github.io/vietnam-travel-planner/"><strong>🌐 Trải nghiệm Web Trực tiếp (Live Demo)</strong></a> ·
-  <a href="docs/PRODUCT_SPEC_AND_TEST_CASES.md"><strong>📐 Tài liệu Phân tích Nghiệp vụ BA &amp; Ma trận QA</strong></a>
+  <a href="https://duynguyen1012.github.io/vietnam-travel-planner/"><strong>🌐 Trải Nghiệm Web Trực Tiếp</strong></a> ·
+  <a href="https://duynguyen1012.github.io/vietnam-travel-planner/qa-report.html"><strong>🧪 Cổng Live QA &amp; BA Hub</strong></a> ·
+  <a href="docs/QA_TEST_PLAN_AND_BUG_REPORTS.md"><strong>🐞 Test Plan &amp; Nhật Ký Bug</strong></a> ·
+  <a href="docs/BA_SRS_AND_USER_STORIES.md"><strong>📐 Đặc Tả SRS &amp; User Stories</strong></a>
 </p>
 
-[![QA & Static Integrity CI](https://github.com/duynguyen1012/vietnam-travel-planner/actions/workflows/ci.yml/badge.svg)](https://github.com/duynguyen1012/vietnam-travel-planner/actions/workflows/ci.yml)
-[![Live Demo](https://img.shields.io/badge/GitHub%20Pages-Live%20Demo-0f766e?logo=github)](https://duynguyen1012.github.io/vietnam-travel-planner/)
-[![Node.js QA](https://img.shields.io/badge/Node.js-20%2B%20%7C%2011%2F11%20Tests%20Passing-2ea043?logo=nodedotjs&logoColor=white)](tests/)
+[![QA & Playwright E2E CI](https://github.com/duynguyen1012/vietnam-travel-planner/actions/workflows/ci.yml/badge.svg)](https://github.com/duynguyen1012/vietnam-travel-planner/actions/workflows/ci.yml)
+[![Playwright E2E](https://img.shields.io/badge/Playwright_Chromium-5%2F5_E2E_Passing-2ea043?logo=playwright&logoColor=white)](tests/e2e/travelPlanner.spec.mjs)
+[![Unit & Static QA](https://img.shields.io/badge/Node_20_QA-13%2F13_BVA%2FEP_Passing-0ea5e9?logo=nodedotjs&logoColor=white)](tests/)
+[![ISTQB Design](https://img.shields.io/badge/ISTQB-EP_%E2%80%A2_BVA_%E2%80%A2_Decision_Table-7c3aed)](docs/QA_TEST_PLAN_AND_BUG_REPORTS.md)
+[![Live Demo](https://img.shields.io/badge/GitHub_Pages-Live_Demo-0f766e?logo=github)](https://duynguyen1012.github.io/vietnam-travel-planner/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+</div>
 
 <p align="center">
   <img src="docs/assets/travel-hero.svg" alt="Tổng quan Kiến trúc Vietnam Travel Discovery & Smart Budget Planner" width="100%" />
 </p>
 
-## 1. Giới thiệu dễ hiểu: Dự án này giải quyết vấn đề gì?
+---
 
-Khi tự lên kế hoạch đi du lịch nhiều tỉnh thành tại Việt Nam, người dùng thường phải mở hàng chục tab bài viết review rời rạc, ghi chú giờ giấc ra ứng dụng nhắc việc và mở thêm một file Excel riêng để cộng nhẩm chi phí.
+## ✨ Toàn Cảnh Giao Diện Sản Phẩm & Cổng Kiểm Định Trực Quan
 
-**Vietnam Travel Discovery & Smart Trip/Budget Planner (`Phiên bản Portfolio v2.0`)** kết hợp trọn vẹn **Cẩm nang Khám phá Điểm đến** và **Bảng Điều khiển Lịch trình & Ngân sách** ngay trên một ứng dụng web mượt mà, không cần cài đặt máy chủ:
+<p align="center">
+  <a href="https://duynguyen1012.github.io/vietnam-travel-planner/">
+    <img src="docs/assets/preview-home.jpg" alt="Trang chủ Khám phá Di sản Ba Miền Việt Nam" width="100%" />
+  </a>
+</p>
 
-1. **Khám phá 6 điểm đến biểu tượng Bắc – Trung – Nam:** Lọc tức thì theo vùng miền (*Miền Bắc, Miền Trung, Miền Nam*) hoặc gõ tìm kiếm tiếng Việt **có dấu / không dấu** (`"ha long"`, `"hoi an"`, `"fansipan"`, `"bai sao"`). Mỗi trang điểm đến cung cấp lịch trình mẫu 4 ngày 3 đêm, vật dụng cần chuẩn bị, chi phí tham khảo và **36 thẻ địa danh chi tiết** có nút chuyển thẳng sang công cụ lập kế hoạch chỉ với **1 cú nhấp chuột**.
-2. **Quản lý Lịch trình Full CRUD & Thống kê Ngân sách (VNĐ) Trực quan:** Thêm mới, **chỉnh sửa trực tiếp**, đánh dấu hoàn thành, lọc đa tiêu chí, sắp xếp theo thời gian/chi phí/độ ưu tiên, tự động nạp sẵn **5 lịch trình mẫu đa thành phố** ngay lần mở đầu tiên và cập nhật tức thì **4 thẻ KPI** cùng **2 biểu đồ `Chart.js`** (Biểu đồ tròn tiến độ hoàn thành & Biểu đồ cột phân bổ ngân sách theo 5 nhóm chi tiêu).
-3. **Xuất Báo cáo Excel An toàn & Kiểm thử Tự động Chuẩn QA:** Hỗ trợ tải lịch trình đang lọc ra file `.csv` chuẩn mã hóa **UTF-8 BOM** (mở trực tiếp bằng Microsoft Excel không lỗi phông tiếng Việt, tích hợp lớp chặn lỗ hổng CSV Formula Injection) và được bảo vệ bởi **11 bài kiểm thử tự động (`11/11 PASS`)** trên GitHub Actions CI.
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h4 align="center">📊 Bảng Smart Planner, Cảnh Báo Trần Ngân Sách &amp; Biểu Đồ Kép</h4>
+      <a href="https://duynguyen1012.github.io/vietnam-travel-planner/planner.html">
+        <img src="docs/assets/preview-planner.jpg" alt="Bảng điều khiển Lịch trình và Ngân sách" width="100%" />
+      </a>
+      <p align="center"><sub>Thanh cảnh báo chi tiêu 3 trạng thái (<code>An toàn &lt;80%</code> • <code>Sắp chạm trần ≥80%</code> • <code>Vượt trần &gt;100%</code>), phát hiện trùng giờ <code>&lt;60p</code> &amp; 2 biểu đồ <code>Chart.js</code> động.</sub></p>
+    </td>
+    <td width="50%" valign="top">
+      <h4 align="center">🧪 Cổng Live QA Runner &amp; Hồ Sơ Phân Tích BA Ngay Trên Web</h4>
+      <a href="https://duynguyen1012.github.io/vietnam-travel-planner/qa-report.html">
+        <img src="docs/assets/preview-qa-hub.jpg" alt="Trung tâm Kiểm định Chất lượng QA và Phân tích Nghiệp vụ BA" width="100%" />
+      </a>
+      <p align="center"><sub>Bấm nút chạy trực tiếp <strong>12 ca kiểm thử BVA / EP / Security</strong> ngay trên trình duyệt, kèm 7 báo cáo Bug chuẩn Jira &amp; ma trận RTM.</sub></p>
+    </td>
+  </tr>
+</table>
 
 ---
 
-## 2. Điểm nhấn Kỹ thuật (Góc nhìn Technical BA • QA Automation • Product)
+## 📖 Câu Chuyện Dự Án: Từ Bài Tập Nhóm Đến Sản Phẩm Chuẩn QA & BA
 
-- **Tách biệt tầng Nghiệp vụ Thuần khiết ([`assets/js/planner-core.mjs`](assets/js/planner-core.mjs)):** Toàn bộ quy tắc kiểm tra dữ liệu đầu vào (`validatePlanInput`), chuẩn hóa tiếng Việt không dấu (`stripVietnameseAccents`), tính toán chỉ số tài chính (`computePlannerKpis`), chống XSS (`escapeHtml`) và xuất CSV (`buildPlansCsv`) được tách thành ES Module độc lập — dùng chung giữa trình duyệt và bộ test tự động `node:test` mà không phụ thuộc thư viện ngoài.
-- **Quy tắc Nghiệp vụ Thông minh (Create vs. Edit):** Chặn việc tạo mới hoạt động có thời gian khởi hành trong quá khứ (`PAST_DATETIME`), nhưng tự động cho phép giữ nguyên mốc thời gian cũ khi người dùng bật chế độ **Chỉnh sửa (`allowPastDate: true`)** để cập nhật lại chi phí thực tế hoặc ghi chú cho các điểm đã đi qua.
-- **Quản lý Vòng đời Biểu đồ `Chart.js` Chuẩn xác:** Khắc phục triệt để lỗi crash `Canvas is already in use` và lỗi dữ liệu tĩnh `[2, 5]` của phiên bản môn học cũ bằng cơ chế hủy instance (`.destroy()`) trước khi vẽ lại dữ liệu động.
-- **An toàn Bảo mật & Độ bền Dữ liệu:**
-  - Chặn tấn công **DOM XSS** qua hàm `escapeHtml()` trên toàn bộ dữ liệu người dùng nhập.
-  - Chặn tấn công **CSV Formula Injection** (`=`, `+`, `-`, `@`) khi xuất báo cáo Excel.
-  - Tự động chuyển sang ảnh bìa nội bộ (`onerror` fallback) trên cả 36 thẻ địa danh nếu mạng chập chờn.
-- **Tài liệu BA & Kiểm thử Tĩnh/Động Toàn diện:** Đính kèm tài liệu đặc tả [`docs/PRODUCT_SPEC_AND_TEST_CASES.md`](docs/PRODUCT_SPEC_AND_TEST_CASES.md) định nghĩa rõ hợp đồng dữ liệu (`TravelPlanItem`), 7 quy tắc nghiệp vụ (`BR-01..BR-07`) và ma trận truy vết 11 test case tự động (`TC-TRV-01..TC-TRV-11`).
+Khi tự lên lịch trình du lịch nhiều tỉnh thành tại Việt Nam, người dùng thường gặp cảnh: đọc blog ở một nơi, ghi chú giờ đi ở một ứng dụng khác (dễ xếp trùng giờ di chuyển) và cộng nhẩm tiền trên một file Excel rời rạc.
+
+**Vietnam Travel Discovery & Smart Trip/Budget Planner (`v2.5`)** giải quyết trọn vẹn bài toán đó trên một nền tảng web tức thì — đồng thời được thiết kế như một **Hồ sơ năng lực thực chiến dành cho vị trí Thực tập sinh Tester/QA (Nguyện vọng 1) & Business Analyst (Nguyện vọng 2)**:
+
+1. **Kiểm toán Chất lượng & Săn Lỗi Thực Tế (`7 Bugs Found & Fixed`):** Xuất phát từ bản nguyên mẫu môn học (`v1.0`), tôi thực hiện rà soát tĩnh (Static Review) kết hợp kiểm thử thăm dò (Exploratory Testing), phát hiện và xử lý triệt để **7 lỗi nghiêm trọng**: sập biểu đồ `Canvas is already in use` ở thao tác thứ 2, gắn cứng số liệu giả `[2, 5]`, lỗ hổng bảo mật **Stored DOM XSS**, thiếu chiều **Update (Sửa)** trong CRUD, hộp thoại `alert()` chặn người dùng mới, sai lệch hàng loạt ảnh địa danh ngoài và lỗi ép kiểu ngầm `Number(null) === 0` khi khởi tạo hạn mức lần đầu.
+2. **Tái Thiết Kế Quy Trình Nghiệp Vụ (BA Re-engineering):** Đặc tả đầy đủ **6 User Stories (`US-01..US-06`)** theo chuẩn Gherkin (`Given / When / Then`) và **9 Quy tắc Nghiệp vụ (`BR-01..BR-09`)**: kết nối 1 chạm từ 36 địa danh sang trang Lập kế hoạch qua Deep-Link (`?dest=&title=&note=`), bổ sung **Máy trạng thái Trần ngân sách 3 ngưỡng** và **Thuật toán phát hiện trùng khung giờ `< 60 phút`**.
+3. **Tháp Kiểm Thử Tự Động 3 Tầng Trên GitHub Actions CI:** Mọi quy tắc nghiệp vụ và bản vá lỗi đều được khóa hồi quy tự động bằng **13 ca kiểm thử Node.js Unit & Static Crawler**, **5 kịch bản Playwright E2E chạy trình duyệt Chromium thật** và cổng tương tác trực tiếp **[`qa-report.html`](https://duynguyen1012.github.io/vietnam-travel-planner/qa-report.html)**.
 
 ---
 
-## 3. Bảng So sánh Nâng cấp: Bản gốc Nhóm Môn học (`v1.0`) vs. Bản Portfolio (`v2.0`)
+## 🧪 Điểm Nhấn Số 1: Năng Lực Kiểm Thử Phần Mềm (QA / Software Tester)
 
-| Hạng mục | Bản gốc Môn học (`v1.0`) | Bản Nâng cấp Toàn diện (`v2.0 Portfolio`) |
+> Xem hồ sơ đầy đủ tại: **[`docs/QA_TEST_PLAN_AND_BUG_REPORTS.md`](docs/QA_TEST_PLAN_AND_BUG_REPORTS.md)** · Chạy thử trực tiếp tại: **[`qa-report.html`](https://duynguyen1012.github.io/vietnam-travel-planner/qa-report.html)**
+
+- **Áp dụng bài bản 4 Kỹ thuật Thiết kế Test Case chuẩn ISTQB:**
+  - **Phân tích Giá trị Biên (`BVA`):** Kiểm chứng chính xác các điểm gãy nhạy cảm của Trần ngân sách (`79.9%` An toàn → `80.0%` Cảnh báo vàng → `100.0%` Chạm trần dư `0đ` → `100.01%` Báo đỏ vượt trần), khoảng cách trùng lịch (`59 phút` cảnh báo vs `60 phút` an toàn), biên chi phí (`-1đ`, `0đ`, `1 tỷ VNĐ`, `1 tỷ + 1đ`) và độ dài tiêu đề (`0`, `1`, `120`, `121` ký tự).
+  - **Phân vùng Tương đương (`EP`):** Kiểm tra chuẩn hóa tìm kiếm tiếng Việt không dấu/hoa thường (`"cao lau hoi an"`, `"PHU QUOC"`), làm tròn chi phí thập phân (`"450000.4" → 450000`) và xử lý an toàn Enum ngoài danh mục.
+  - **Bảng Quyết định (`Decision Table`):** Xử lý thông minh bài toán thời gian — **chặn** ngày quá khứ khi *Tạo mới* (`PAST_DATETIME`), nhưng **cho phép** khi *Chỉnh sửa* (`allowPastDate: true`) để du khách cập nhật lại chi phí thực tế cho các chặng đã đi qua.
+  - **Chuyển đổi Trạng thái (`State Transition`):** Kiểm chứng luồng chuyển trạng thái `Safe ↔ Warning ↔ Over Budget` và quy tắc tự động gỡ cảnh báo xung đột giờ ngay khi hoạt động được đánh dấu `Đã hoàn thành (done)`.
+- **Kiểm thử Bảo mật Giao diện & Xuất Dữ liệu (Security QA):**
+  - Chặn đứng mã độc **Stored DOM XSS** (`<img src=x onerror="window.__xssPwned=true">`) trên cả Unit Test (`TC-TRV-06`) lẫn trình duyệt Chromium thật (`E2E-04`).
+  - Vô hiệu hóa tấn công **CSV Formula Injection** (`=CMD|'/C calc'!A0`, `@SUM`) và gắn mã `\uFEFF` UTF-8 BOM giúp mở file CSV trên Microsoft Excel tiếng Việt không lỗi phông (`TC-TRV-07`).
+- **Minh chứng thực tế giá trị của E2E Test (`BUG-TRV-007`):** Kịch bản Playwright `E2E-03` đã bắt được lỗi `Number(localStorage.getItem('travelBudgetCapVnd'))` biến `null` thành `0` trên trình duyệt mới tinh — lỗi mà Unit Test đơn lẻ không phát hiện được.
+
+---
+
+## 📐 Điểm Nhấn Số 2: Năng Lực Phân Tích Nghiệp Vụ (IT Business Analyst)
+
+> Xem tài liệu SRS đầy đủ tại: **[`docs/BA_SRS_AND_USER_STORIES.md`](docs/BA_SRS_AND_USER_STORIES.md)**
+
+- **Phân tích Quy trình Hiện trạng (`As-Is`) vs. Đề xuất (`To-Be`):** Xác định đúng các điểm rơi người dùng (hộp thoại bắt đăng nhập vô lý, thao tác gõ tay lặp lại giữa trang đọc cẩm nang và trang lập kế hoạch, thiếu kiểm soát vượt chi tiêu) để thiết kế luồng nghiệp vụ khép kín.
+- **Đặc tả SRS, Chân dung Người dùng (Personas) & User Stories chuẩn Gherkin BDD:** Xây dựng chi tiết **6 User Stories (`US-01..US-06`)** theo cấu trúc `Given / When / Then`, từ điển dữ liệu (`Data Dictionary`), sơ đồ tuần tự **Mermaid Sequence Diagram** và **9 Quy tắc Nghiệp vụ (`BR-01..BR-09`)**.
+- **Ma trận Truy vết Yêu cầu Hai chiều (`RTM`):** Mọi yêu cầu nghiệp vụ đều liên kết chặt chẽ từ `User Story → Business Rule → Hàm xử lý code → Mã Test Case tự động (TC-TRV / E2E)`.
+
+---
+
+## 🔄 Bảng Đối Chiếu Nâng Cấp: Bản Gốc Môn Học (`v1.0`) vs. Bản Portfolio (`v2.5`)
+
+| Tiêu chí | Bản gốc Môn học (`v1.0`) | Bản Đại Tu QA & BA Portfolio (`v2.5`) |
 | :--- | :--- | :--- |
-| **Trải nghiệm mở trang** | Bấm *Lập kế hoạch* bị chặn bởi `alert('Vui lòng đăng nhập!')`; mở ra trang trắng trống rỗng | Truy cập mượt ngay lập tức, có bộ lọc vùng miền + tìm kiếm không dấu, tự nạp sẵn 5 hoạt động mẫu |
-| **Liên kết Khám phá → Kế hoạch** | Các trang điểm đến tách rời hoàn toàn với trang Lập kế hoạch | Kết nối khép kín qua URL Deep-link (`planner.html?dest=...&title=...`) từ cả 6 sidebar và 36 hộp thoại địa danh |
-| **Quản lý Hoạt động** | Thiếu chức năng **Sửa (Update)**; không có quản lý chi phí hay hạng mục | **Full CRUD (Thêm / Xem / Lọc / Sửa / Xóa)** + Điểm đến, 5 nhóm chi tiêu, ngân sách VNĐ & sắp xếp đa chiều |
-| **Biểu đồ Thống kê** | Crash `Canvas is already in use` ở thao tác thứ 2 và gắn cứng số liệu giả `[2, 5]` | Quản lý `.destroy()` chuẩn xác + **2 biểu đồ động** (Tiến độ & Ngân sách theo nhóm) + 4 thẻ KPI thời gian thực |
-| **Xuất dữ liệu & Bảo mật** | Không xuất được file; nối chuỗi trực tiếp vào `innerHTML` gây nguy cơ XSS | Chống XSS bằng `escapeHtml()` + **Xuất CSV chuẩn Excel (UTF-8 BOM)** kèm chống Formula Injection |
-| **Chất lượng Ảnh & Kiểm thử** | Lẫn nhiều link ảnh ngoài sai địa danh, lưới 6 thẻ chia 4 cột lệch bố cục, 0 bài test | Chuẩn hóa 36/36 ảnh địa danh thật + fallback ảnh nội bộ, lưới `3×2` cân đối, **11/11 test tự động chạy trên CI** |
+| **Trải nghiệm mở trang** | Bấm *Lập kế hoạch* bị chặn bởi `alert('Vui lòng đăng nhập!')`; bảng rỗng 0 dữ liệu | Truy cập mượt ngay lập tức, nạp sẵn 5 lịch trình mẫu đa tỉnh thành, thông báo Toast tinh tế |
+| **Luồng Khám phá → Kế hoạch** | 6 trang điểm đến tách biệt hoàn toàn với công cụ lập kế hoạch | Deep-link 1 chạm (`?dest=&title=&note=`) từ cả 6 thanh bên và 36 hộp thoại danh thắng |
+| **Nghiệp vụ Lịch trình & Tiền tệ** | Thiếu tính năng **Sửa (Edit)**; không có chi phí, không cảnh báo trùng giờ | **Full CRUD (có Edit tại chỗ)** + **Trần ngân sách 3 ngưỡng** + **Phát hiện trùng lịch `<60p`** |
+| **Biểu đồ `Chart.js`** | Sập `Canvas is already in use` ở thao tác thứ 2; gắn cứng dữ liệu giả `[2, 5]` | Quản lý `.destroy()` chuẩn xác + **2 biểu đồ động** (Tiến độ & Chi tiêu theo 5 hạng mục) |
+| **Xuất Báo cáo & Bảo mật** | Lỗ hổng Stored XSS qua `innerHTML`; không xuất được dữ liệu | Mã hóa `escapeHtml()` + **Xuất Excel CSV (UTF-8 BOM, chống Formula Injection)** + In A4/PDF |
+| **Hồ sơ BA & Kiểm thử CI** | 18+ link ảnh ngoài sai địa danh, 0 tài liệu đặc tả, 0 bài kiểm thử | **Bộ SRS + Test Plan + 7 Jira Bug Reports + Cổng `qa-report.html` + 18/18 Test CI Xanh** |
 
 ---
 
-## 4. Hướng dẫn Trải nghiệm & Chạy Kiểm thử Tại máy
+## 🚀 Hướng Dẫn Trải Nghiệm & Chạy Bộ Kiểm Thử Tự Động
 
-### Cách 1: Dùng thử trực tiếp trên Web (Không cần cài đặt)
+### Cách 1: Trải nghiệm ngay trên trình duyệt (Không cần cài đặt)
+- **Trang chủ Khám phá Ba Miền:** https://duynguyen1012.github.io/vietnam-travel-planner/
+- **Bảng Smart Planner & Ngân sách:** https://duynguyen1012.github.io/vietnam-travel-planner/planner.html
+- **Trung tâm Kiểm định Live QA & BA Hub:** https://duynguyen1012.github.io/vietnam-travel-planner/qa-report.html
 
-- **Trang Khám phá Điểm đến:** https://duynguyen1012.github.io/vietnam-travel-planner/
-- **Bảng Điều khiển Lịch trình & Ngân sách:** https://duynguyen1012.github.io/vietnam-travel-planner/planner.html
-
-### Cách 2: Chạy dưới máy cá nhân & Kiểm tra Bộ Test QA (Yêu cầu Node.js 20+)
+### Cách 2: Chạy dưới máy cá nhân & Thực thi Test Suite (Node.js 20+)
 
 ```bash
 git clone https://github.com/duynguyen1012/vietnam-travel-planner.git
 cd vietnam-travel-planner
+npm install
 
-# Chạy toàn bộ 11 bài kiểm thử nghiệp vụ, bảo mật XSS/CSV & toàn vẹn liên kết HTML (~180ms)
-npm test
+# 1. Chạy nhanh 13 ca kiểm thử Unit BVA/EP & Trình quét tĩnh 11 trang HTML (~130ms)
+npm run test:unit
 
-# Khởi động máy chủ tĩnh cục bộ (do trình duyệt yêu cầu giao thức HTTP cho ES Modules)
-npx --yes serve . -l 3000
+# 2. Cài đặt trình duyệt Chromium (lần đầu) & chạy 5 kịch bản Playwright E2E thực tế
+npx playwright install chromium
+npm run test:e2e
+
+# 3. Mở máy chủ cục bộ tại http://127.0.0.1:4173
+npm start
 ```
-
-Sau đó mở trình duyệt tại địa chỉ `http://localhost:3000`.
 
 ---
 
-## 5. Ghi nhận Đóng góp (Credits)
+## 🤝 Ghi Nhận Đóng Góp (Credits)
 
-- **Kiến trúc Phiên bản Portfolio `v2.0` (Module nghiệp vụ & ngân sách, Full CRUD, bộ đôi biểu đồ Chart.js, bảo mật XSS/CSV, chuẩn hóa dữ liệu, tài liệu BA Spec & bộ kiểm thử CI):** Thiết kế và phát triển độc lập bởi **Nguyễn Đức Duy** ([@duynguyen1012](https://github.com/duynguyen1012)).
-- **Nền tảng Giao diện Môn học Ban đầu (`v1.0`):** Thực hiện cùng nhóm sinh viên *Team Sivi* (Hoàng Bảo Long, Nguyễn Đức Duy, Phan Lê Hải Đăng, Bùi Anh Quân, Đỗ Minh Quân). Kho mã nguồn gốc của nhóm được giữ nguyên vẹn; kho lưu trữ này là phiên bản nâng cấp độc lập phục vụ hồ sơ năng lực kỹ thuật cá nhân.
+- **Phiên bản Nâng cấp Toàn diện `v2.5` (Kiểm toán lỗi, Phân tích BA SRS/RTM, Tầng nghiệp vụ Ngân sách trần & Chống trùng giờ, Bảo mật XSS/CSV, Cổng Live QA Hub & Kiểm thử tự động Playwright E2E CI):** Thực hiện độc lập bởi **Nguyễn Đức Duy** ([@duynguyen1012](https://github.com/duynguyen1012)).
+- **Nền tảng Giao diện Môn học Ban đầu (`v1.0`):** Thực hiện cùng nhóm sinh viên *Team Sivi* (Hoàng Bảo Long, Nguyễn Đức Duy, Phan Lê Hải Đăng, Bùi Anh Quân, Đỗ Minh Quân). Kho lưu trữ gốc của nhóm được giữ nguyên vẹn làm kỷ niệm môn học; kho lưu trữ độc lập này phục vụ mục tiêu ứng tuyển Thực tập sinh **Software Tester / QA** và **IT Business Analyst**.
 
-## Giấy phép
+## 📄 Giấy Phép
 
 Phát hành theo giấy phép [MIT License](LICENSE).

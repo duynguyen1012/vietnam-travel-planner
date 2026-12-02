@@ -18,15 +18,16 @@
     <div class="nav-links">
       <a href="index.html">Trang chủ</a>
       <a href="planner.html" class="active">Lập kế hoạch & Ngân sách</a>
+      <a href="qa-report.html" class="nav-qa-pill"><i class="fas fa-vial"></i> QA & BA Hub</a>
       <a href="login.html" id="auth-btn">Tài khoản</a>
     </div>
   </nav>
 
   <main>
-    <div style="margin: 2.25rem 0 1.75rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1rem;">
+    <div style="margin: 2.25rem 0 1.5rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1rem;">
       <div>
         <h1 style="font-size: 2rem;">Bảng Điều Khiển Lịch Trình & Ngân Sách</h1>
-        <p style="color: var(--text-muted);" id="planner-subtitle">Quản lý điểm đến, thời gian, độ ưu tiên và chi phí dự kiến theo thời gian thực.</p>
+        <p style="color: var(--text-muted);" id="planner-subtitle">Quản lý lịch trình Full CRUD, kiểm soát trần chi tiêu 3 ngưỡng và tự động phát hiện trùng khung giờ.</p>
       </div>
       <div style="display: flex; flex-wrap: wrap; gap: 0.6rem;">
         <button type="button" id="btn-seed-demo" class="chip-btn" title="Nạp bộ lịch trình mẫu đa thành phố để trải nghiệm nhanh">
@@ -35,11 +36,44 @@
         <button type="button" id="btn-export-csv" class="chip-btn" title="Tải danh sách đang lọc ra file CSV mở bằng Excel">
           <i class="fas fa-file-csv"></i> Xuất CSV (Excel)
         </button>
+        <button type="button" id="btn-print-itinerary" class="chip-btn" title="In lịch trình A4 hoặc lưu thành PDF">
+          <i class="fas fa-print"></i> In / Lưu PDF
+        </button>
         <button type="button" id="btn-clear-all" class="chip-btn" style="border-color: rgba(220,38,38,0.35); color: #dc2626;">
           <i class="fas fa-trash-alt"></i> Xóa tất cả
         </button>
       </div>
     </div>
+
+    <!-- Interactive Trip Budget Cap Control & 3-State Alert Bar (BR-08) -->
+    <section class="budget-cap-panel" id="budget-cap-panel" aria-label="Kiểm soát ngân sách trần chuyến đi">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem;">
+        <div>
+          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <h2 style="font-size: 1.08rem; margin: 0;"><i class="fas fa-bullseye" style="color: var(--accent);"></i> Ngân Sách Trần Chuyến Đi</h2>
+            <span id="budget-cap-status" class="budget-status-pill safe">Trong ngưỡng an toàn</span>
+          </div>
+          <p id="budget-cap-detail" style="font-size: 0.88rem; color: var(--text-muted); margin-top: 4px;">
+            Đang sử dụng 0% ngân sách trần.
+          </p>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+          <label for="budget-cap-input" style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">Hạn mức (VNĐ):</label>
+          <input type="number" id="budget-cap-input" min="0" step="500000" value="10000000"
+            aria-label="Hạn mức ngân sách trần chuyến đi"
+            style="width: 150px; padding: 7px 12px; border-radius: 10px; border: 1px solid #cbd5e1; font-weight: 700;">
+          <button type="button" class="chip-btn budget-preset-btn" data-cap="5000000" style="padding: 5px 11px; font-size: 0.8rem;">5M</button>
+          <button type="button" class="chip-btn budget-preset-btn" data-cap="8000000" style="padding: 5px 11px; font-size: 0.8rem;">8M</button>
+          <button type="button" class="chip-btn budget-preset-btn" data-cap="10000000" style="padding: 5px 11px; font-size: 0.8rem;">10M</button>
+          <button type="button" class="chip-btn budget-preset-btn" data-cap="15000000" style="padding: 5px 11px; font-size: 0.8rem;">15M</button>
+        </div>
+      </div>
+
+      <div class="budget-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="budget-progress-track">
+        <div class="budget-progress-fill" id="budget-progress-fill" style="width: 0%;"></div>
+      </div>
+    </section>
 
     <!-- 4 Real-Time KPI Summary Cards -->
     <section class="kpi-grid" aria-label="Chỉ số tổng quan hành trình">
@@ -190,6 +224,8 @@
             <option value="priority_desc">🔥 Ưu tiên cao → thấp</option>
           </select>
         </div>
+
+        <div id="conflict-banner" class="conflict-banner" role="alert"></div>
 
         <div id="plan-list"></div>
 

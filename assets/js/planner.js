@@ -6,12 +6,16 @@ import {
   validatePlanInput,
   filterAndSortPlans,
   computePlannerKpis,
+  evaluateBudgetCap,
+  detectScheduleConflicts,
   buildPlansCsv,
   getDefaultDemoPlans,
 } from './planner-core.mjs';
 
 const STORAGE_KEY = 'travelPlans';
 const SEEDED_FLAG_KEY = 'travelPlansDemoSeeded_v2';
+const BUDGET_CAP_KEY = 'travelBudgetCapVnd';
+const DEFAULT_BUDGET_CAP_VND = 10_000_000;
 
 let progressChart = null;
 let budgetChart = null;
@@ -53,10 +57,25 @@ const searchInput = document.getElementById('search-keyword');
 const btnClearAll = document.getElementById('btn-clear-all');
 const btnSeedDemo = document.getElementById('btn-seed-demo');
 const btnExportCsv = document.getElementById('btn-export-csv');
+const btnPrintItinerary = document.getElementById('btn-print-itinerary');
 const btnCancelEdit = document.getElementById('btn-cancel-edit');
 const editingIdInput = document.getElementById('editing-id');
 const formHeading = document.getElementById('form-heading');
 const btnSubmitPlan = document.getElementById('btn-submit-plan');
+const budgetCapInput = document.getElementById('budget-cap-input');
+const budgetCapStatus = document.getElementById('budget-cap-status');
+const budgetCapDetail = document.getElementById('budget-cap-detail');
+const budgetProgressFill = document.getElementById('budget-progress-fill');
+const conflictBanner = document.getElementById('conflict-banner');
+
+const rawStoredCap = localStorage.getItem(BUDGET_CAP_KEY);
+let budgetCapVnd = rawStoredCap === null || rawStoredCap === '' ? DEFAULT_BUDGET_CAP_VND : Number(rawStoredCap);
+if (!Number.isFinite(budgetCapVnd) || budgetCapVnd < 0) {
+  budgetCapVnd = DEFAULT_BUDGET_CAP_VND;
+}
+if (budgetCapInput) {
+  budgetCapInput.value = String(budgetCapVnd);
+}
 
 let toastTimer = null;
 function showToast(msg, isError = false) {
@@ -109,6 +128,23 @@ function updateStatsAndCharts() {
   document.getElementById('kpi-total-budget').textContent = formatVnd(kpi.totalBudgetVnd);
   document.getElementById('kpi-done-budget').textContent = formatVnd(kpi.completedBudgetVnd);
   document.getElementById('kpi-rem-budget').textContent = formatVnd(kpi.remainingBudgetVnd);
+
+  // Evaluate Trip Budget Cap State Machine (BR-08)
+  const capEval = evaluateBudgetCap(kpi.totalBudgetVnd, budgetCapVnd);
+  if (budgetCapStatus && budgetCapDetail && budgetProgressFill) {
+    budgetCapStatus.className = `budget-status-pill ${capEval.status}`;
+    budgetCapStatus.textContent = capEval.label;
+    budgetProgressFill.className = `budget-progress-fill ${capEval.status}`;
+    budgetProgressFill.style.width = `${capEval.barWidthPct}%`;
+
+    if (capEval.status === 'unconfigured') {
+      budgetCapDetail.textContent = `Tổng dự kiến: ${formatVnd(capEval.totalBudgetVnd)} (Nhập hạn mức > 0đ để bật cảnh báo trần).`;
+    } else if (capEval.status === 'over_budget') {
+      budgetCapDetail.textContent = `Đã dùng ${capEval.usagePct}% hạn mức (${formatVnd(capEval.totalBudgetVnd)} / ${formatVnd(capEval.budgetCapVnd)}) — Vượt trần +${formatVnd(capEval.overBudgetVnd)}!`;
+    } else {
+      budgetCapDetail.textContent = `Đã phân bổ ${capEval.usagePct}% hạn mức (${formatVnd(capEval.totalBudgetVnd)} / ${formatVnd(capEval.budgetCapVnd)}) • Dư địa còn: ${formatVnd(capEval.remainingCapVnd)}.`;
+    }
+  }
 
   if (typeof Chart === 'undefined') return;
 
@@ -180,14 +216,28 @@ function renderPlans() {
   if (!planList) return;
   planList.innerHTML = '';
 
+  const conflictInfo = detectScheduleConflicts(plans, 60);
+  const conflictSet = new Set(conflictInfo.conflictIds);
+
+  if (conflictBanner) {
+    if (conflictInfo.conflictCount > 0) {
+      conflictBanner.style.display = 'flex';
+      conflictBanner.innerHTML = `<i class="fas fa-exclamation-triangle"></i> <span>Phát hiện <strong>${conflictInfo.conflictCount} hoạt động chưa đi</strong> có khung giờ sát nhau (&lt; 60 phút). Hãy kiểm tra thời gian di chuyển giữa các điểm!</span>`;
+    } else {
+      conflictBanner.style.display = 'none';
+      conflictBanner.innerHTML = '';
+    }
+  }
+
   const filtered = getCurrentFilteredPlans();
   if (filtered.length === 0) {
     if (emptyMsg) emptyMsg.style.display = 'block';
   } else {
     if (emptyMsg) emptyMsg.style.display = 'none';
     for (const plan of filtered) {
+      const hasConflict = conflictSet.has(String(plan.id));
       const item = document.createElement('div');
-      item.className = `plan-item ${escapeHtml(plan.priority)}-priority ${plan.status === 'done' ? 'done' : ''}`;
+      item.className = `plan-item ${escapeHtml(plan.priority)}-priority ${plan.status === 'done' ? 'done' : ''} ${hasConflict ? 'has-conflict' : ''}`;
 
       const destLabel = DESTINATION_LABELS[plan.destination] || 'Điểm đến khác';
       const catLabel = CATEGORY_LABELS[plan.category] || '📸 Tham quan';
@@ -199,6 +249,7 @@ function renderPlans() {
           <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
             <h3 style="${plan.status === 'done' ? 'text-decoration: line-through;' : ''}">${escapeHtml(plan.title)}</h3>
             <span class="badge ${escapeHtml(plan.priority)}">${escapeHtml(prioLabel)}</span>
+            ${hasConflict ? `<span class="badge conflict-pill"><i class="fas fa-bolt"></i> Sát giờ (&lt;60p)</span>` : ''}
           </div>
           <div class="meta-pills">
             <span class="meta-pill"><i class="fas fa-map-marker-alt"></i> ${escapeHtml(destLabel)}</span>
@@ -355,6 +406,28 @@ searchInput?.addEventListener('input', renderPlans);
 filterStatus?.addEventListener('change', renderPlans);
 filterDestination?.addEventListener('change', renderPlans);
 sortBySelect?.addEventListener('change', renderPlans);
+
+budgetCapInput?.addEventListener('input', () => {
+  const val = Math.max(0, Math.round(Number(budgetCapInput.value) || 0));
+  budgetCapVnd = val;
+  localStorage.setItem(BUDGET_CAP_KEY, String(val));
+  updateStatsAndCharts();
+});
+
+document.querySelectorAll('.budget-preset-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const cap = Number(btn.dataset.cap) || DEFAULT_BUDGET_CAP_VND;
+    budgetCapVnd = cap;
+    if (budgetCapInput) budgetCapInput.value = String(cap);
+    localStorage.setItem(BUDGET_CAP_KEY, String(cap));
+    updateStatsAndCharts();
+    showToast(`🎯 Đã đặt ngân sách trần chuyến đi: ${formatVnd(cap)}`);
+  });
+});
+
+btnPrintItinerary?.addEventListener('click', () => {
+  window.print();
+});
 
 btnSeedDemo?.addEventListener('click', () => {
   plans = getDefaultDemoPlans();

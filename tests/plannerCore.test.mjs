@@ -8,6 +8,8 @@ import {
   validatePlanInput,
   filterAndSortPlans,
   computePlannerKpis,
+  evaluateBudgetCap,
+  detectScheduleConflicts,
   buildPlansCsv,
   getDefaultDemoPlans,
 } from '../assets/js/planner-core.mjs';
@@ -168,4 +170,48 @@ test('TC-TRV-07: buildPlansCsv emits UTF-8 BOM and neutralizes Excel/Sheets form
   assert.ok(csv.includes(`"'=CMD|'/C calc'!A0"`));
   assert.ok(csv.includes(`"'@SUM(1+1) ""quoted"""`));
   assert.equal(csvSafeCell('+100-200'), `"'` + `+100-200"`);
+});
+
+test('TC-TRV-12: evaluateBudgetCap enforces exact ISTQB BVA thresholds (0, <80%, 80%, 100%, >100%)', () => {
+  assert.equal(evaluateBudgetCap(5_000_000, 0).status, 'unconfigured');
+  assert.equal(evaluateBudgetCap(5_000_000, -100).status, 'unconfigured');
+
+  const safeBelow80 = evaluateBudgetCap(7_999_000, 10_000_000);
+  assert.equal(safeBelow80.status, 'safe');
+  assert.equal(safeBelow80.remainingCapVnd, 2_001_000);
+
+  const exact80 = evaluateBudgetCap(8_000_000, 10_000_000);
+  assert.equal(exact80.status, 'warning');
+  assert.equal(exact80.usagePct, 80);
+
+  const exact100 = evaluateBudgetCap(10_000_000, 10_000_000);
+  assert.equal(exact100.status, 'warning');
+  assert.equal(exact100.remainingCapVnd, 0);
+  assert.equal(exact100.overBudgetVnd, 0);
+
+  const over100 = evaluateBudgetCap(10_001_000, 10_000_000);
+  assert.equal(over100.status, 'over_budget');
+  assert.equal(over100.overBudgetVnd, 1_000);
+  assert.equal(over100.barWidthPct, 100);
+});
+
+test('TC-TRV-13: detectScheduleConflicts flags pending items <60m apart and ignores completed items', () => {
+  const conflict59 = detectScheduleConflicts([
+    { id: 'p1', status: 'pending', deadline: '2026-08-10T09:00' },
+    { id: 'p2', status: 'pending', deadline: '2026-08-10T09:59' },
+  ]);
+  assert.equal(conflict59.conflictCount, 2);
+  assert.deepEqual(conflict59.conflictIds.sort(), ['p1', 'p2']);
+
+  const safe60 = detectScheduleConflicts([
+    { id: 'p1', status: 'pending', deadline: '2026-08-10T09:00' },
+    { id: 'p2', status: 'pending', deadline: '2026-08-10T10:00' },
+  ]);
+  assert.equal(safe60.conflictCount, 0);
+
+  const doneExcluded = detectScheduleConflicts([
+    { id: 'p1', status: 'done', deadline: '2026-08-10T09:00' },
+    { id: 'p2', status: 'pending', deadline: '2026-08-10T09:15' },
+  ]);
+  assert.equal(doneExcluded.conflictCount, 0);
 });

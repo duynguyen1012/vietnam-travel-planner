@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QA Testing & BA Engineering Hub | Vietnam Travel Planner</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <style>
+    .qa-hero {
+      background: linear-gradient(135deg, #0b2545 0%, #134e5e 52%, #0f766e 100%);
+      color: #ffffff;
+      border-radius: 0 0 36px 36px;
+      padding: 3.5rem 1.5rem 3rem;
+      margin-bottom: 2.5rem;
+      text-align: center;
+      box-shadow: var(--shadow-hover);
+    }
+    .qa-hero h1 {
+      color: #ffffff;
+      font-size: 2.4rem;
+      margin-bottom: 0.75rem;
+    }
+    .qa-hero p {
+      max-width: 820px;
+      margin: 0 auto 1.5rem;
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 1.05rem;
+    }
+    .qa-badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.6rem;
+      margin-bottom: 1.25rem;
+    }
+    .qa-hero-badge {
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #a7f3d0;
+    }
+    .qa-section-card {
+      background: var(--bg-surface);
+      border-radius: var(--radius-lg);
+      padding: 2rem;
+      margin-bottom: 2.25rem;
+      box-shadow: var(--shadow-card);
+      border: 1px solid rgba(46, 138, 153, 0.16);
+    }
+    body.dark-mode .qa-section-card {
+      background: rgba(31, 41, 55, 0.9);
+      border-color: rgba(255, 255, 255, 0.1);
+    }
+    .qa-scoreboard {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem;
+      margin: 1.25rem 0 1.5rem;
+    }
+    .qa-score-box {
+      padding: 1rem 1.25rem;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(14, 165, 233, 0.08));
+      border: 1px solid rgba(16, 185, 129, 0.28);
+    }
+    .qa-score-num {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+    .qa-table-wrap {
+      overflow-x: auto;
+    }
+    .qa-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    .qa-table th,
+    .qa-table td {
+      padding: 12px 14px;
+      text-align: left;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+      vertical-align: top;
+    }
+    .qa-table th {
+      font-weight: 700;
+      color: var(--secondary);
+      background: rgba(148, 163, 184, 0.08);
+      white-space: nowrap;
+    }
+    .status-pass {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: #dcfce7;
+      color: #166534;
+    }
+    .status-fail {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: #fee2e2;
+      color: #991b1b;
+    }
+    .sev-pill {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .sev-critical { background: #fee2e2; color: #991b1b; }
+    .sev-high { background: #ffedd5; color: #9a3412; }
+    .sev-medium { background: #fef3c7; color: #92400e; }
+    .bug-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 1.25rem;
+      margin-top: 1.25rem;
+    }
+    .bug-card {
+      padding: 1.35rem;
+      border-radius: 16px;
+      border: 1px solid rgba(148, 163, 184, 0.26);
+      background: var(--bg-body);
+    }
+    body.dark-mode .bug-card {
+      background: rgba(17, 24, 39, 0.65);
+    }
+    .story-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.25rem;
+      margin-top: 1.25rem;
+    }
+    .story-card {
+      padding: 1.35rem;
+      border-radius: 16px;
+      border-left: 5px solid var(--accent);
+      background: var(--bg-body);
+    }
+    body.dark-mode .story-card {
+      background: rgba(17, 24, 39, 0.65);
+    }
+    code {
+      font-family: Consolas, Monaco, monospace;
+      font-size: 0.84em;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(148, 163, 184, 0.18);
+    }
+  </style>
+</head>
+
+<body>
+  <nav>
+    <a href="index.html" class="nav-logo">Vietnam Travel ✈️</a>
+    <div class="nav-links">
+      <a href="index.html">Trang chủ</a>
+      <a href="planner.html">Lập kế hoạch & Ngân sách</a>
+      <a href="qa-report.html" class="nav-qa-pill active"><i class="fas fa-vial"></i> QA & BA Hub</a>
+      <a href="login.html" id="auth-btn">Tài khoản</a>
+    </div>
+  </nav>
+
+  <header class="qa-hero">
+    <div class="qa-badge-row">
+      <span class="qa-hero-badge"><i class="fas fa-check-double"></i> ISTQB Techniques: EP • BVA • Decision Table • State Transition</span>
+      <span class="qa-hero-badge"><i class="fas fa-robot"></i> Playwright Chromium E2E + Node Unit CI</span>
+      <span class="qa-hero-badge"><i class="fas fa-sitemap"></i> BA SRS • Gherkin BDD • RTM</span>
+    </div>
+    <h1> Trung Tâm Kiểm Định Chất Lượng (QA) & Phân Tích Nghiệp Vụ (BA)</h1>
+    <p>
+      Trang kỹ thuật tương tác trực tiếp minh chứng quy trình <strong>Kiểm thử Phần mềm (Software Testing)</strong> và <strong>Phân tích Nghiệp vụ (Business Analysis)</strong> áp dụng cho hệ thống <em>Vietnam Travel Discovery & Smart Trip/Budget Planner v2.5</em>.
+    </p>
+    <div style="display: flex; gap: 0.85rem; justify-content: center; flex-wrap: wrap;">
+      <button type="button" id="btn-run-live-tests" class="btn-primary" style="background: linear-gradient(135deg, #10b981, #059669);">
+        <i class="fas fa-play"></i> &nbsp;Chạy Trực Tiếp 12 Ca Kiểm Thử Trên Trình Duyệt
+      </button>
+      <a href="planner.html" class="btn-primary" style="background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.4);">
+        Mở Bảng Smart Planner &nbsp;<i class="fas fa-external-link-alt"></i>
+      </a>
+    </div>
+  </header>
+
+  <main style="padding-bottom: 3rem;">
+    <!-- 1. LIVE INTERACTIVE BROWSER QA RUNNER -->
+    <section class="qa-section-card" id="live-qa-sandbox">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem;">
+        <div>
+          <h2 style="font-size: 1.45rem;"><i class="fas fa-bolt" style="color: #10b981;"></i> 1. Live Browser QA Assertion Runner (Thực thi trực tiếp <code>planner-core.mjs</code>)</h2>
+          <p style="color: var(--text-muted); font-size: 0.93rem; margin-top: 4px;">
+            Nạp trực tiếp module nghiệp vụ thật của ứng dụng và kiểm chứng 12 kịch bản Giá trị biên (BVA), Phân vùng tương đương (EP), Bảng quyết định (Decision Table) & Bảo mật XSS/CSV ngay trên trình duyệt của bạn.
+          </p>
+        </div>
+        <div class="region-chips" id="qa-filter-chips">
+          <button type="button" class="chip-btn active" data-qafilter="all">Tất cả (12)</button>
+          <button type="button" class="chip-btn" data-qafilter="BVA">BVA Biên (4)</button>
+          <button type="button" class="chip-btn" data-qafilter="EP">EP Phân vùng (3)</button>
+          <button type="button" class="chip-btn" data-qafilter="DT/State">Decision & State (3)</button>
+          <button type="button" class="chip-btn" data-qafilter="Security">Security XSS/CSV (2)</button>
+        </div>
+      </div>
+
+      <div class="qa-scoreboard">
+        <div class="qa-score-box">
+          <div class="kpi-label">Kết quả thực thi</div>
+          <div class="qa-score-num" id="live-pass-summary">0 / 12 PASS</div>
+        </div>
+        <div class="qa-score-box">
+          <div class="kpi-label">Tỷ lệ đạt (Pass Rate)</div>
+          <div class="qa-score-num" id="live-pass-rate">0%</div>
+        </div>
+        <div class="qa-score-box">
+          <div class="kpi-label">Thời gian chạy thực tế</div>
+          <div class="qa-score-num" id="live-exec-ms">0.00 ms</div>
+        </div>
+        <div class="qa-score-box">
+          <div class="kpi-label">Phạm vi bao phủ quy tắc</div>
+          <div class="qa-score-num">BR-01 &rarr; BR-09</div>
+        </div>
+      </div>
+
+      <div class="qa-table-wrap">
+        <table class="qa-table" aria-label="Bảng kết quả chạy kiểm thử trực tiếp">
+          <thead>
+            <tr>
+              <th>Mã Test</th>
+              <th>Kỹ thuật ISTQB</th>
+              <th>Quy tắc BA</th>
+              <th>Dữ liệu đầu vào & Kịch bản kiểm thử</th>
+              <th>Kết quả thực tế (Live Output)</th>
+              <th>Trạng thái</th>
+            </tr>
+          </thead>
+          <tbody id="live-qa-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 2. FORMAL JIRA / ISTQB DEFECT LOG -->
+    <section class="qa-section-card" id="defect-log">
+      <h2 style="font-size: 1.45rem;"><i class="fas fa-bug" style="color: #dc2626;"></i> 2. Nhật Ký Phát Hiện & Xử Lý Lỗi Thực Tế (Defect Log: v1.0 &rarr; v2.5)</h2>
+      <p style="color: var(--text-muted); font-size: 0.93rem; margin-top: 4px;">
+        Tổng hợp 6 lỗi tiêu biểu được phát hiện trong quá trình kiểm thử tĩnh (Static Review) và kiểm thử động (Exploratory / Functional Testing) trên bản nguyên mẫu ban đầu, kèm phân tích nguyên nhân gốc rễ (Root Cause Analysis) và khóa hồi quy tự động.
+      </p>
+
+      <div class="bug-grid">
+        <article class="bug-card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <strong>BUG-TRV-001 • Chart.js Crash</strong>
+            <span class="sev-pill sev-critical">Critical • P0</span>
+          </div>
+          <p style="font-size: 0.88rem; margin-bottom: 6px;"><strong>Hiện tượng (v1.0):</strong> Thêm hoặc xóa hoạt động lần thứ 2 làm sập hàm <code>renderPlans()</code> với lỗi <code>Canvas is already in use</code>; biểu đồ luôn gắn cứng <code>data: [2, 5]</code>.</p>
+          <p style="font-size: 0.88rem; margin-bottom: 6px;"><strong>Nguyên nhân gốc (RCA):</strong> Khai báo <code>const myChart = new Chart(...)</code> che khuất biến toàn cục, không gọi <code>.destroy()</code> trước khi vẽ lại.</p>
+          <p style="font-size: 0.85rem; color: #059669; font-weight: 700;">✔ Verified Fixed (Khóa hồi quy: TC-TRV-11 & E2E-02)</p>
+        </article>
+
+        <article class="bug-card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <strong>BUG-TRV-002 • Stored DOM XSS</strong>
+            <span class="sev-pill sev-high">High • P0</span>
+          </div>
+          <p style="font-size: 0.88rem; margin-bottom: 6px;"><strong>Hiện tượng (v1.0):</strong> Nhập <code>&lt;img src=x onerror=alert(1)&gt;</code> vào tên hoạt động làm thực thi mã JavaScript trái phép mỗi khi tải trang.</p>
+          <p style="font-size: 0.88rem; margin-bottom: 6px;"><strong>Nguyên nhân gốc (RCA):</strong> Nối trực tiếp chuỗi thô từ <code>localStorage</code> vào <code>item.innerHTML</code> không qua hàm mã hóa thực thể HTML.</p>
+          <p style="font-size: 0.85rem; color: #059669; font-weight: 700;">✔ Verified Fixed (Khóa hồi quy: TC-TRV-06 & E2E-03)</p>
+        </article>
+
+        <article class="bug-card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <strong>BUG-TRV-003 • Thiếu Chiều Update CRUD</strong>
+            <span class="sev-pill sev-high">High • P1</span>
+          </div>
+          <p style="font-size: 0.88rem; margin-bottom: 6px;"><strong>Hiện tượng (v1.0):</strong> Người dùng nhập sai giờ hoặc muốn cập nhật chi phí thực tế buộc phải xóa đi tạo lại; đồng thời không sửa được hoạt động đã qua ngày.</p>
+          <p style="font-size: 0.88rem; margin-bottom: 6px;"><strong>Giải pháp (v2.5):</strong> Bổ sung trạng thái Edit in-place với quy tắc Bảng quyết định <code>allowPastDate: isEditing</code>.</p>
+          <p style="font-size: 0.85rem; color: #059669; font-weight: 700;">✔ Verified Fixed (Khóa hồi quy: TC-TRV-03 & E2E-02)</p>
+        </article>
+
+        <article class="bug-card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <strong>BUG-TRV-004 • Chặn Luồng Trải Nghiệm</strong>
+            <span class="sev-pill sev-high">High • P1</span>
+          </div>
+          <p style="font-size: 0.88rem; margin-bottom: 6px;"><strong>Hiện tượng (v1.0):</strong> Nhấp "Lập kế hoạch" từ trang chủ bị chặn bởi hộp thoại <code>alert('Vui lòng đăng nhập!')</code> và mở ra trang trống rỗng 0 dữ liệu.</p>
+          <p style="font-size: 0.88rem; margin-bottom: 6px;"><strong>Giải pháp (v2.5):</strong> Gỡ bỏ hoàn toàn <code>alert()</code> chặn luồng, tự động nạp 5 lịch trình mẫu lần đầu và dùng Toast không chặn thao tác.</p>
+          <p style="font-size: 0.85rem; color: #059669; font-weight: 700;">✔ Verified Fixed (Khóa hồi quy: TC-TRV-08 & E2E-01)</p>
+        </article>
+
+        <article class="bug-card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <strong>BUG-TRV-005 • Đứt Gãy Luồng Nghiệp Vụ</strong>
+            <span class="sev-pill sev-medium">Medium • P1</span>
+          </div>
+          <p style="font-size: 0.88rem; margin-bottom: 6px;"><strong>Hiện tượng (v1.0):</strong> Xem 36 địa danh trên 6 trang chi tiết nhưng khi bấm lập kế hoạch lại mất ngữ cảnh, phải tự gõ lại tên địa điểm từ đầu.</p>
+          <p style="font-size: 0.88rem; margin-bottom: 6px;"><strong>Giải pháp (v2.5):</strong> Truyền tham số Deep-link <code>planner.html?dest=&amp;title=&amp;note=</code> tự động điền sẵn biểu mẫu.</p>
+          <p style="font-size: 0.85rem; color: #059669; font-weight: 700;">✔ Verified Fixed (Khóa hồi quy: TC-TRV-10 & E2E-01)</p>
+        </article>
+
+        <article class="bug-card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <strong>BUG-TRV-006 • Sai Lệch Ảnh & Lệch Bố Cục</strong>
+            <span class="sev-pill sev-medium">Medium • P2</span>
+          </div>
+          <p style="font-size: 0.88rem; margin-bottom: 6px;"><strong>Hiện tượng (v1.0):</strong> 18+ thẻ địa danh trỏ nhầm ảnh ngoại lai không liên quan, thiếu cơ chế <code>onerror</code> fallback; lưới 6 điểm đến chia 4 cột gây dư hàng 4+2.</p>
+          <p style="font-size: 0.88rem; margin-bottom: 6px;"><strong>Giải pháp (v2.5):</strong> Chuẩn hóa 36/36 ảnh địa danh thật, gắn fallback ảnh nội bộ và cân đối lưới <code>3×2</code>.</p>
+          <p style="font-size: 0.85rem; color: #059669; font-weight: 700;">✔ Verified Fixed (Khóa hồi quy: TC-TRV-09, TC-TRV-10)</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 3. ISTQB TEST DESIGN MATRIX (BVA & DECISION TABLE) -->
+    <section class="qa-section-card">
+      <h2 style="font-size: 1.45rem;"><i class="fas fa-ruler-combined" style="color: #0284c7;"></i> 3. Thiết Kế Ca Kiểm Thử Theo Kỹ Thuật ISTQB (BVA & Decision Table)</h2>
+      <div class="qa-table-wrap" style="margin-top: 1rem;">
+        <table class="qa-table">
+          <thead>
+            <tr>
+              <th>Đối tượng kiểm thử</th>
+              <th>Phân vùng / Điểm biên</th>
+              <th>Giá trị Test (Test Input)</th>
+              <th>Đầu ra kỳ vọng (Expected State)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Ngân sách trần (BR-08)</strong><br/><code>cap = 10.000.000đ</code></td>
+              <td>Biên dưới ngưỡng cảnh báo (79.99%)<br/>Chạm biên cảnh báo (80.00%)<br/>Chạm trần tối đa (100.00%)<br/>Vượt biên trên (100.01%)</td>
+              <td><code>7.999.000đ</code><br/><code>8.000.000đ</code><br/><code>10.000.000đ</code><br/><code>10.001.000đ</code></td>
+              <td><code>safe</code> (Xanh lá)<br/><code>warning</code> (Vàng cam ≥80%)<br/><code>warning</code> (Vàng cam, dư 0đ)<br/><code>over_budget</code> (Đỏ, vượt +1.000đ)</td>
+            </tr>
+            <tr>
+              <td><strong>Trùng khung giờ (BR-09)</strong><br/><code>window = 60 phút</code></td>
+              <td>Cùng thời điểm (0 phút)<br/>Sát biên xung đột (59 phút)<br/>Đủ giãn cách an toàn (60 phút)<br/>Trùng giờ nhưng 1 mục <code>done</code></td>
+              <td><code>09:00 &amp; 09:00</code> (pending)<br/><code>09:00 &amp; 09:59</code> (pending)<br/><code>09:00 &amp; 10:00</code> (pending)<br/><code>09:00 (done) &amp; 09:15</code></td>
+              <td>Cảnh báo xung đột (2 mục)<br/>Cảnh báo xung đột (2 mục)<br/>Không cảnh báo (0 mục)<br/>Không cảnh báo (loại trừ mục đã đi)</td>
+            </tr>
+            <tr>
+              <td><strong>Bảng quyết định Ngày giờ (BR-02)</strong></td>
+              <td>Rule 1: Tạo mới + Ngày quá khứ<br/>Rule 2: Tạo mới + Ngày tương lai<br/>Rule 3: Chỉnh sửa (Edit) + Ngày quá khứ</td>
+              <td><code>allowPastDate=false, t &lt; now</code><br/><code>allowPastDate=false, t &gt; now</code><br/><code>allowPastDate=true, t &lt; now</code></td>
+              <td>Từ chối <code>PAST_DATETIME</code><br/>Hợp lệ (Lưu mới)<br/>Hợp lệ (Cho phép cập nhật chi phí cũ)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. BA USER STORIES & RTM -->
+    <section class="qa-section-card">
+      <h2 style="font-size: 1.45rem;"><i class="fas fa-clipboard-list" style="color: #7c3aed;"></i> 4. Đặc Tả User Stories (Gherkin BDD) & Ma Trận Truy Vết Yêu Cầu (RTM)</h2>
+      <div class="story-grid">
+        <div class="story-card">
+          <h3 style="font-size: 1.05rem; margin-bottom: 6px;">US-01: Tra cứu không dấu & Chuyển tiếp Deep-Link</h3>
+          <p style="font-size: 0.88rem; color: var(--text-muted);">
+            <strong>Given</strong> du khách đang xem hộp thoại địa danh tại trang Hội An,<br/>
+            <strong>When</strong> nhấn nút <em>"Thêm điểm này vào Lịch trình"</em>,<br/>
+            <strong>Then</strong> hệ thống mở <code>planner.html</code> và điền sẵn Điểm đến = Hội An kèm tên địa danh & gợi ý giờ đi.<br/>
+            <span style="color: var(--primary); font-weight: 700;">Trace: BR-04, BR-07 &rarr; TC-TRV-04, TC-TRV-10, E2E-01</span>
+          </p>
+        </div>
+
+        <div class="story-card">
+          <h3 style="font-size: 1.05rem; margin-bottom: 6px;">US-02: Kiểm soát Ngân sách Trần 3 Ngưỡng</h3>
+          <p style="font-size: 0.88rem; color: var(--text-muted);">
+            <strong>Given</strong> người dùng đặt hạn mức ngân sách chuyến đi là <code>8.000.000đ</code>,<br/>
+            <strong>When</strong> tổng chi phí dự kiến vượt quá <code>8.000.000đ</code>,<br/>
+            <strong>Then</strong> thanh trạng thái chuyển sang <code>Vượt ngân sách trần</code> màu đỏ và hiển thị chính xác số tiền vượt.<br/>
+            <span style="color: var(--primary); font-weight: 700;">Trace: BR-03, BR-08 &rarr; TC-TRV-12, E2E-02</span>
+          </p>
+        </div>
+
+        <div class="story-card">
+          <h3 style="font-size: 1.05rem; margin-bottom: 6px;">US-03: Phát hiện Lịch trình Xung đột Giờ</h3>
+          <p style="font-size: 0.88rem; color: var(--text-muted);">
+            <strong>Given</strong> danh sách có hoạt động chưa đi lúc <code>09:00</code>,<br/>
+            <strong>When</strong> thêm hoạt động mới lúc <code>09:30</code> cùng ngày,<br/>
+            <strong>Then</strong> hệ thống hiển thị cảnh báo trùng khung giờ (<code>&lt;60 phút</code>) trên cả hai thẻ hoạt động.<br/>
+            <span style="color: var(--primary); font-weight: 700;">Trace: BR-09 &rarr; TC-TRV-13, E2E-02</span>
+          </p>
+        </div>
+
+        <div class="story-card">
+          <h3 style="font-size: 1.05rem; margin-bottom: 6px;">US-04: Xuất Báo cáo CSV Excel & Phòng vệ XSS</h3>
+          <p style="font-size: 0.88rem; color: var(--text-muted);">
+            <strong>Given</strong> lịch trình chứa tiếng Việt có dấu hoặc chuỗi bắt đầu bằng <code>=CMD</code> / <code>&lt;script&gt;</code>,<br/>
+            <strong>When</strong> hiển thị lên DOM hoặc bấm <em>"Xuất CSV (Excel)"</em>,<br/>
+            <strong>Then</strong> mã độc bị vô hiệu hóa hoàn toàn và file CSV có BOM <code>\uFEFF</code> hiển thị chuẩn tiếng Việt.<br/>
+            <span style="color: var(--primary); font-weight: 700;">Trace: BR-06 &rarr; TC-TRV-06, TC-TRV-07, E2E-03</span>
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>© 2026 Vietnam Travel & Smart Trip Planner • QA Testing & Business Analysis Portfolio by Nguyen Duc Duy</p>
+  </footer>
+
+  <script type="module">
+    import {
+      stripVietnameseAccents,
+      escapeHtml,
+      validatePlanInput,
+      filterAndSortPlans,
+      computePlannerKpis,
+      evaluateBudgetCap,
+      detectScheduleConflicts,
+      buildPlansCsv,
+      getDefaultDemoPlans,
+    } from './assets/js/planner-core.mjs';
+
+    const FIXED_NOW = new Date('2026-06-01T08:00:00Z');
+
+    const LIVE_CASES = [
+      {
+        id: 'BVA-01',
+        group: 'BVA',
+        rule: 'BR-08',
+        desc: 'Biên trần ngân sách 79.9% (Safe) chuyển sang đúng 80.0% (Warning)',
+        run: () => {
+          const s1 = evaluateBudgetCap(7_990_000, 10_000_000);
+          const s2 = evaluateBudgetCap(8_000_000, 10_000_000);
+          const ok = s1.status === 'safe' && s2.status === 'warning' && s2.usagePct === 80;
+          return { ok, actual: `7.99M → ${s1.status} (${s1.usagePct}%) | 8.0M → ${s2.status} (${s2.usagePct}%)` };
+        },
+      },
+      {
+        id: 'BVA-02',
+        group: 'BVA',
+        rule: 'BR-08',
+        desc: 'Biên trần 100.0% (Warning, dư 0đ) vs 100.01% (Over Budget +1.000đ)',
+        run: () => {
+          const atCap = evaluateBudgetCap(10_000_000, 10_000_000);
+          const over = evaluateBudgetCap(10_001_000, 10_000_000);
+          const ok = atCap.status === 'warning' && over.status === 'over_budget' && over.overBudgetVnd === 1000;
+          return { ok, actual: `10.0M → ${atCap.status} | 10.001M → ${over.status} (+${over.overBudgetVnd}đ)` };
+        },
+      },
+      {
+        id: 'BVA-03',
+        group: 'BVA',
+        rule: 'BR-09',
+        desc: 'Biên khoảng cách lịch trình: 59 phút (Xung đột) vs đúng 60 phút (An toàn)',
+        run: () => {
+          const c59 = detectScheduleConflicts([
+            { id: 'a', status: 'pending', deadline: '2026-07-01T09:00' },
+            { id: 'b', status: 'pending', deadline: '2026-07-01T09:59' },
+          ], 60);
+          const c60 = detectScheduleConflicts([
+            { id: 'a', status: 'pending', deadline: '2026-07-01T09:00' },
+            { id: 'b', status: 'pending', deadline: '2026-07-01T10:00' },
+          ], 60);
+          const ok = c59.conflictCount === 2 && c60.conflictCount === 0;
+          return { ok, actual: `Δ59p → ${c59.conflictCount} xung đột | Δ60p → ${c60.conflictCount} xung đột` };
+        },
+      },
+      {
+        id: 'BVA-04',
+        group: 'BVA',
+        rule: 'BR-01, BR-03',
+        desc: 'Biên chi phí VNĐ (-1đ bị chặn, 0đ & 1 tỷ hợp lệ, >1 tỷ bị chặn) & tiêu đề 121 ký tự',
+        run: () => {
+          const neg = validatePlanInput({ title: 'Test', deadline: '2026-06-10T09:00', estimatedCost: -1 }, { now: FIXED_NOW });
+          const maxOk = validatePlanInput({ title: 'Test', deadline: '2026-06-10T09:00', estimatedCost: 1_000_000_000 }, { now: FIXED_NOW });
+          const over = validatePlanInput({ title: 'Test', deadline: '2026-06-10T09:00', estimatedCost: 1_000_000_001 }, { now: FIXED_NOW });
+          const longTitle = validatePlanInput({ title: 'X'.repeat(121), deadline: '2026-06-10T09:00' }, { now: FIXED_NOW });
+          const ok = !neg.valid && maxOk.valid && !over.valid && longTitle.error === 'TITLE_TOO_LONG';
+          return { ok, actual: `-1đ:${neg.error} | 1B:valid | >1B:${over.error} | 121ch:${longTitle.error}` };
+        },
+      },
+      {
+        id: 'EP-01',
+        group: 'EP',
+        rule: 'BR-04',
+        desc: 'Phân vùng tìm kiếm tiếng Việt không dấu ("cao lau hoi an", "phu quoc")',
+        run: () => {
+          const demo = getDefaultDemoPlans(2027);
+          const r1 = filterAndSortPlans(demo, { keyword: 'cao lau hoi an' });
+          const r2 = filterAndSortPlans(demo, { keyword: 'PHU QUOC' });
+          const ok = r1.length === 1 && r1[0].destination === 'hoian' && r2.length === 1 && r2[0].destination === 'phuquoc';
+          return { ok, actual: `"cao lau hoi an" → ${r1.length} mục (${r1[0]?.destination}) | "PHU QUOC" → ${r2.length} mục` };
+        },
+      },
+      {
+        id: 'EP-02',
+        group: 'EP',
+        rule: 'BR-03',
+        desc: 'Chuẩn hóa làm tròn số thực VNĐ ("450000.4" → 450000) & fallback Enum không hợp lệ',
+        run: () => {
+          const res = validatePlanInput(
+            { title: 'Đi thuyền', deadline: '2026-06-12T08:00', estimatedCost: '450000.4', priority: 'unknown_tier', destination: 'mars' },
+            { now: FIXED_NOW }
+          );
+          const ok = res.valid && res.item.estimatedCost === 450000 && res.item.priority === 'medium' && res.item.destination === 'other';
+          return { ok, actual: `cost=${res.item.estimatedCost}đ, priority=${res.item.priority}, dest=${res.item.destination}` };
+        },
+      },
+      {
+        id: 'EP-03',
+        group: 'EP',
+        rule: 'BR-04',
+        desc: 'Kết hợp đồng thời lọc Trạng thái (pending) + Sắp xếp chi phí giảm dần (cost_desc)',
+        run: () => {
+          const demo = getDefaultDemoPlans(2027);
+          const sorted = filterAndSortPlans(demo, { status: 'pending', sortBy: 'cost_desc' });
+          const ok = sorted.length === 3 && sorted[0].estimatedCost >= sorted[1].estimatedCost && sorted[1].estimatedCost >= sorted[2].estimatedCost;
+          return { ok, actual: `3 mục pending: ${sorted.map((x) => x.estimatedCost).join('đ > ')}đ` };
+        },
+      },
+      {
+        id: 'DT-01',
+        group: 'DT/State',
+        rule: 'BR-02',
+        desc: 'Bảng quyết định thời gian: Chặn ngày quá khứ khi Tạo mới nhưng Cho phép khi Sửa (Edit)',
+        run: () => {
+          const createPast = validatePlanInput({ title: 'Cũ', deadline: '2025-01-01T09:00' }, { allowPastDate: false, now: FIXED_NOW });
+          const editPast = validatePlanInput({ id: 'p1', title: 'Cũ (Sửa giá)', deadline: '2025-01-01T09:00', status: 'done' }, { allowPastDate: true, now: FIXED_NOW });
+          const ok = !createPast.valid && createPast.error === 'PAST_DATETIME' && editPast.valid && editPast.item.status === 'done';
+          return { ok, actual: `Create past → ${createPast.error} | Edit past → valid (status=${editPast.item.status})` };
+        },
+      },
+      {
+        id: 'ST-01',
+        group: 'DT/State',
+        rule: 'BR-05',
+        desc: 'An toàn chia cho 0 khi danh sách rỗng & Tổng hợp chính xác KPI 5 thành phố mẫu',
+        run: () => {
+          const empty = computePlannerKpis([]);
+          const full = computePlannerKpis(getDefaultDemoPlans(2027));
+          const ok = empty.completionPct === 0 && !Number.isNaN(empty.completionPct) && full.completionPct === 40 && full.totalBudgetVnd === 7_570_000;
+          return { ok, actual: `Empty → ${empty.completionPct}% | Demo 5 mục → ${full.completionPct}% (Tổng ${full.totalBudgetVnd.toLocaleString('vi-VN')}đ)` };
+        },
+      },
+      {
+        id: 'ST-02',
+        group: 'DT/State',
+        rule: 'BR-09',
+        desc: 'Chuyển trạng thái sang "done" tự động gỡ bỏ cảnh báo trùng lịch (<60p)',
+        run: () => {
+          const res = detectScheduleConflicts([
+            { id: '1', status: 'done', deadline: '2026-07-01T09:00' },
+            { id: '2', status: 'pending', deadline: '2026-07-01T09:15' },
+          ], 60);
+          const ok = res.conflictCount === 0;
+          return { ok, actual: `1 done + 1 pending cách 15p → conflictCount=${res.conflictCount}` };
+        },
+      },
+      {
+        id: 'SEC-01',
+        group: 'Security',
+        rule: 'BR-06',
+        desc: 'Vô hiệu hóa hoàn toàn Payload tấn công Stored DOM XSS trong tên & ghi chú',
+        run: () => {
+          const raw = `<img src=x onerror="alert('hacked')">`;
+          const out = escapeHtml(raw);
+          const ok = !out.includes('<img') && out.includes('&lt;img') && out.includes('&quot;');
+          return { ok, actual: out };
+        },
+      },
+      {
+        id: 'SEC-02',
+        group: 'Security',
+        rule: 'BR-06',
+        desc: 'Gắn UTF-8 BOM (\\uFEFF) và khóa lỗ hổng CSV Formula Injection (=CMD, @SUM)',
+        run: () => {
+          const csv = buildPlansCsv([
+            { id: '1', destination: 'halong', category: 'food', title: "=CMD|'/C calc'!A0", deadline: '2027-05-01T10:00', priority: 'high', status: 'pending', estimatedCost: 100000, description: '@SUM(1,2)' },
+          ]);
+          const ok = csv.startsWith('\uFEFF') && csv.includes(`"'=CMD|'/C calc'!A0"`) && csv.includes(`"'@SUM(1,2)"`);
+          return { ok, actual: `BOM=true | Escaped cells: "'=CMD..." & "'@SUM(1,2)"` };
+        },
+      },
+    ];
+
+    let activeGroup = 'all';
+    let latestResults = [];
+
+    function executeLiveSuite() {
+      const t0 = performance.now();
+      latestResults = LIVE_CASES.map((tc) => {
+        try {
+          const r = tc.run();
+          return { ...tc, ok: Boolean(r.ok), actual: r.actual };
+        } catch (err) {
+          return { ...tc, ok: false, actual: String(err) };
+        }
+      });
+      const elapsed = (performance.now() - t0).toFixed(2);
+
+      const passed = latestResults.filter((r) => r.ok).length;
+      document.getElementById('live-pass-summary').textContent = `${passed} / ${latestResults.length} PASS`;
+      document.getElementById('live-pass-rate').textContent = `${Math.round((passed / latestResults.length) * 100)}%`;
+      document.getElementById('live-exec-ms').textContent = `${elapsed} ms`;
+      renderTable();
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('live-qa-tbody');
+      tbody.innerHTML = '';
+      const rows = latestResults.filter((r) => activeGroup === 'all' || r.group === activeGroup);
+      for (const r of rows) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>${escapeHtml(r.id)}</strong></td>
+          <td><code>${escapeHtml(r.group)}</code></td>
+          <td><code>${escapeHtml(r.rule)}</code></td>
+          <td>${escapeHtml(r.desc)}</td>
+          <td><code>${escapeHtml(r.actual)}</code></td>
+          <td>
+            <span class="${r.ok ? 'status-pass' : 'status-fail'}">
+              <i class="fas ${r.ok ? 'fa-check-circle' : 'fa-times-circle'}"></i> ${r.ok ? 'PASS' : 'FAIL'}
+            </span>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    document.getElementById('btn-run-live-tests').addEventListener('click', executeLiveSuite);
+    document.querySelectorAll('#qa-filter-chips .chip-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#qa-filter-chips .chip-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeGroup = btn.dataset.qafilter;
+        renderTable();
+      });
+    });
+
+    executeLiveSuite();
+  </script>
+  <script src="assets/js/theme.js"></script>
+</body>
+
+</html>
