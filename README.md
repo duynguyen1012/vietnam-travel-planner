@@ -130,6 +130,6 @@ npm start               # Serves locally at http://127.0.0.1:4173
 
 ## Credits & License
 
-- **v2.0 -> v4.5 Application Architecture, QA & BA Work:** Rebuilt, tested, and documented by **Nguyen Duc Duy** ([@duynguyen1012](https://github.com/duynguyen1012)).
+- **v2.0 -> v4.5 Application Architecture, QA & BA Work:** Rebuilt, tested, and documented by **Nguyen Duc Duy** ([@duynguyen1012](https://github.com/duynguyen1012) · [LinkedIn](https://www.linkedin.com/in/ducduynguyen1012) · [duyndpht@gmail.com](mailto:duyndpht@gmail.com)).
 - **Original v1.0 University Coursework Baseline:** Created with *Team Sivi* (Hoang Bao Long, Nguyen Duc Duy, Phan Le Hai Dang, Bui Anh Quan, Do Minh Quan). The original class repository remains untouched as historical coursework.
 - Licensed under the [MIT License](LICENSE).

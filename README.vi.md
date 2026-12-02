@@ -113,6 +113,6 @@ npm start               # Mở local server tại http://127.0.0.1:4173
 
 ## Đóng góp & Giấy phép
 
-- **Kiến trúc ứng dụng, kiểm thử & tài liệu BA/QA (`v2.0 -> v4.5`):** Tự phát triển, viết test và tài liệu bởi **Nguyễn Đức Duy** ([@duynguyen1012](https://github.com/duynguyen1012)).
+- **Kiến trúc ứng dụng, kiểm thử & tài liệu BA/QA (`v2.0 -> v4.5`):** Tự phát triển, viết test và tài liệu bởi **Nguyễn Đức Duy** ([@duynguyen1012](https://github.com/duynguyen1012) · [LinkedIn](https://www.linkedin.com/in/ducduynguyen1012) · [duyndpht@gmail.com](mailto:duyndpht@gmail.com)).
 - **Nền tảng giao diện môn học ban đầu (`v1.0`):** Thực hiện cùng nhóm *Team Sivi* (Hoàng Bảo Long, Nguyễn Đức Duy, Phan Lê Hải Đăng, Bùi Anh Quân, Đỗ Minh Quân). Repo gốc của nhóm vẫn giữ nguyên trạng làm bài lưu trữ môn học.
 - Phát hành theo giấy phép [MIT License](LICENSE).
