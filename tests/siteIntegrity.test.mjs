@@ -104,6 +104,8 @@ test('TC-TRV-10: All 6 destination pages have 6 verified attraction cards, hero 
       html.includes(`planner.html?dest=${slug}`),
       `${page} sidebar CTA should deep-link to planner.html?dest=${slug}`
     );
+    assert.ok(html.includes('class="detail-breadcrumb"'), `${page} should include breadcrumb navigation`);
+    assert.ok(html.includes('class="cross-dest-section"'), `${page} should include cross-destination explorer`);
 
     for (const badToken of FORBIDDEN_CORRUPTED_STRINGS) {
       assert.ok(!html.includes(badToken), `${page} still contains corrupted token: ${badToken}`);
@@ -111,10 +113,20 @@ test('TC-TRV-10: All 6 destination pages have 6 verified attraction cards, hero 
   }
 });
 
-test('TC-TRV-11: Chart.js lifecycle regression guard (.destroy() before re-render & dynamic dataset)', () => {
+test('TC-TRV-11: Chart.js morphing/lifecycle guard, zero blocking dialogs, and NFR hero image weight budget (<1.2MB)', () => {
   const plannerJs = fs.readFileSync(path.join(ROOT, 'assets/js/planner.js'), 'utf8');
-  assert.ok(plannerJs.includes('progressChart.destroy()'), 'planner.js must destroy progressChart before re-creating');
-  assert.ok(plannerJs.includes('budgetChart.destroy()'), 'planner.js must destroy budgetChart before re-creating');
+  assert.ok(plannerJs.includes('progressChart.destroy()'), 'planner.js must guard detached progressChart');
+  assert.ok(plannerJs.includes('budgetChart.destroy()'), 'planner.js must guard detached budgetChart');
+  assert.ok(plannerJs.includes('progressChart.update()'), 'planner.js should morph progressChart smoothly in-place');
   assert.ok(!plannerJs.includes('data: [2, 5]'), 'planner.js must not hardcode static [2, 5] chart data');
-  assert.ok(!/\balert\s*\(/.test(plannerJs), 'planner.js must use non-blocking toast notifications instead of alert()');
+  assert.ok(!/\b(?:alert|confirm)\s*\(/.test(plannerJs), 'planner.js must not use blocking alert() or confirm()');
+
+  const imgDir = path.join(ROOT, 'assets/img');
+  for (const imgFile of fs.readdirSync(imgDir)) {
+    const stat = fs.statSync(path.join(imgDir, imgFile));
+    assert.ok(
+      stat.size < 1_200_000,
+      `Bundled image ${imgFile} (${stat.size} bytes) exceeds 1.2MB NFR performance budget`
+    );
+  }
 });

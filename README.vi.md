@@ -1,8 +1,8 @@
 <div align="center">
 
-# ✈️ Cổng Khám Phá Du Lịch Việt Nam & Quản Trị Ngân Sách Thông Minh (`v2.5`)
+# ✈️ Cổng Khám Phá Du Lịch Việt Nam & Quản Trị Ngân Sách Thông Minh (`v3.0`)
 
-**Dự Án Thực Chiến Kết Hợp Kiểm Thử Phần Mềm Chuẩn ISTQB / Playwright E2E (QA Testing) & Phân Tích Nghiệp Vụ Hệ Thống (Business Analysis)**
+**Dự Án Thực Chiến Kết Hợp Kiểm Thử Chức Năng / Bảo Mật / Hiệu Năng Chuẩn ISTQB & Playwright E2E (QA Testing) Cùng Phân Tích Nghiệp Vụ Hệ Thống (Business Analysis)**
 
 <p>
   <a href="README.md"><strong>🇬🇧 English</strong></a> ·
@@ -14,9 +14,9 @@
 </p>
 
 [![QA & Playwright E2E CI](https://github.com/duynguyen1012/vietnam-travel-planner/actions/workflows/ci.yml/badge.svg)](https://github.com/duynguyen1012/vietnam-travel-planner/actions/workflows/ci.yml)
-[![Playwright E2E](https://img.shields.io/badge/Playwright_Chromium-5%2F5_E2E_Passing-2ea043?logo=playwright&logoColor=white)](tests/e2e/travelPlanner.spec.mjs)
-[![Unit & Static QA](https://img.shields.io/badge/Node_20_QA-13%2F13_BVA%2FEP_Passing-0ea5e9?logo=nodedotjs&logoColor=white)](tests/)
-[![ISTQB Design](https://img.shields.io/badge/ISTQB-EP_%E2%80%A2_BVA_%E2%80%A2_Decision_Table-7c3aed)](docs/QA_TEST_PLAN_AND_BUG_REPORTS.md)
+[![Playwright E2E](https://img.shields.io/badge/Playwright_Chromium-7%2F7_E2E_Passing-2ea043?logo=playwright&logoColor=white)](tests/e2e/travelPlanner.spec.mjs)
+[![Coverage](https://img.shields.io/badge/Domain_Coverage-100%25_Lines_%26_Funcs_(%E2%89%A590%25_Gate)-0ea5e9?logo=nodedotjs&logoColor=white)](tests/)
+[![ISTQB Design](https://img.shields.io/badge/ISTQB-EP_%E2%80%A2_BVA_%E2%80%A2_Decision_%E2%80%A2_NFR-7c3aed)](docs/QA_TEST_PLAN_AND_BUG_REPORTS.md)
 [![Live Demo](https://img.shields.io/badge/GitHub_Pages-Live_Demo-0f766e?logo=github)](https://duynguyen1012.github.io/vietnam-travel-planner/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
@@ -43,29 +43,29 @@
       <a href="https://duynguyen1012.github.io/vietnam-travel-planner/planner.html">
         <img src="docs/assets/preview-planner.jpg" alt="Bảng điều khiển Lịch trình và Ngân sách" width="100%" />
       </a>
-      <p align="center"><sub>Thanh cảnh báo chi tiêu 3 trạng thái (<code>An toàn &lt;80%</code> • <code>Sắp chạm trần ≥80%</code> • <code>Vượt trần &gt;100%</code>), phát hiện trùng giờ <code>&lt;60p</code> &amp; 2 biểu đồ <code>Chart.js</code> động.</sub></p>
+      <p align="center"><sub>Thanh cảnh báo chi tiêu 3 ngưỡng, chế độ Timeline Theo Ngày, Hoàn tác xóa 1 chạm (<code>Ctrl+Z</code>), Sao lưu JSON &amp; morphing <code>Chart.js</code> 60fps.</sub></p>
     </td>
     <td width="50%" valign="top">
       <h4 align="center">🧪 Cổng Live QA Runner &amp; Hồ Sơ Phân Tích BA Ngay Trên Web</h4>
       <a href="https://duynguyen1012.github.io/vietnam-travel-planner/qa-report.html">
         <img src="docs/assets/preview-qa-hub.jpg" alt="Trung tâm Kiểm định Chất lượng QA và Phân tích Nghiệp vụ BA" width="100%" />
       </a>
-      <p align="center"><sub>Bấm nút chạy trực tiếp <strong>12 ca kiểm thử BVA / EP / Security</strong> ngay trên trình duyệt, kèm 7 báo cáo Bug chuẩn Jira &amp; ma trận RTM.</sub></p>
+      <p align="center"><sub>Bấm nút chạy trực tiếp <strong>15 ca kiểm thử BVA / EP / Security / Schema</strong> ngay trên trình duyệt, kèm 8 báo cáo Bug chuẩn Jira &amp; ma trận RTM.</sub></p>
     </td>
   </tr>
 </table>
 
 ---
 
-## 📖 Câu Chuyện Dự Án: Từ Bài Tập Nhóm Đến Sản Phẩm Chuẩn QA & BA
+## 📖 Câu Chuyện Dự Án: Từ Bài Tập Nhóm Đến Sản Phẩm Chuẩn QA & BA (`v3.0`)
 
 Khi tự lên lịch trình du lịch nhiều tỉnh thành tại Việt Nam, người dùng thường gặp cảnh: đọc blog ở một nơi, ghi chú giờ đi ở một ứng dụng khác (dễ xếp trùng giờ di chuyển) và cộng nhẩm tiền trên một file Excel rời rạc.
 
-**Vietnam Travel Discovery & Smart Trip/Budget Planner (`v2.5`)** giải quyết trọn vẹn bài toán đó trên một nền tảng web tức thì — đồng thời được thiết kế như một **Hồ sơ năng lực thực chiến dành cho vị trí Thực tập sinh Tester/QA (Nguyện vọng 1) & Business Analyst (Nguyện vọng 2)**:
+**Vietnam Travel Discovery & Smart Trip/Budget Planner (`v3.0`)** giải quyết trọn vẹn bài toán đó trên một nền tảng web siêu mượt — đồng thời được thiết kế như một **Hồ sơ năng lực thực chiến dành cho vị trí Thực tập sinh Tester/QA (Nguyện vọng 1) & Business Analyst (Nguyện vọng 2)**:
 
-1. **Kiểm toán Chất lượng & Săn Lỗi Thực Tế (`7 Bugs Found & Fixed`):** Xuất phát từ bản nguyên mẫu môn học (`v1.0`), tôi thực hiện rà soát tĩnh (Static Review) kết hợp kiểm thử thăm dò (Exploratory Testing), phát hiện và xử lý triệt để **7 lỗi nghiêm trọng**: sập biểu đồ `Canvas is already in use` ở thao tác thứ 2, gắn cứng số liệu giả `[2, 5]`, lỗ hổng bảo mật **Stored DOM XSS**, thiếu chiều **Update (Sửa)** trong CRUD, hộp thoại `alert()` chặn người dùng mới, sai lệch hàng loạt ảnh địa danh ngoài và lỗi ép kiểu ngầm `Number(null) === 0` khi khởi tạo hạn mức lần đầu.
-2. **Tái Thiết Kế Quy Trình Nghiệp Vụ (BA Re-engineering):** Đặc tả đầy đủ **6 User Stories (`US-01..US-06`)** theo chuẩn Gherkin (`Given / When / Then`) và **9 Quy tắc Nghiệp vụ (`BR-01..BR-09`)**: kết nối 1 chạm từ 36 địa danh sang trang Lập kế hoạch qua Deep-Link (`?dest=&title=&note=`), bổ sung **Máy trạng thái Trần ngân sách 3 ngưỡng** và **Thuật toán phát hiện trùng khung giờ `< 60 phút`**.
-3. **Tháp Kiểm Thử Tự Động 3 Tầng Trên GitHub Actions CI:** Mọi quy tắc nghiệp vụ và bản vá lỗi đều được khóa hồi quy tự động bằng **13 ca kiểm thử Node.js Unit & Static Crawler**, **5 kịch bản Playwright E2E chạy trình duyệt Chromium thật** và cổng tương tác trực tiếp **[`qa-report.html`](https://duynguyen1012.github.io/vietnam-travel-planner/qa-report.html)**.
+1. **Kiểm toán Toàn diện Chức năng, Bảo mật & Hiệu năng (`8 Bugs Found & Fixed`):** Xuất phát từ bản nguyên mẫu môn học (`v1.0`), tôi thực hiện rà soát tĩnh, kiểm thử thăm dò và đo kiểm hiệu năng (NFR), phát hiện và xử lý triệt để **8 lỗi thực tế**: sập biểu đồ `Canvas is already in use`, vẽ lại toàn bộ biểu đồ gây giật khi gõ từng phím tìm kiếm, bộ ảnh nền nặng `8.61 MB` gây trễ tải trang (**đã nén tối ưu giảm 77,4% xuống `1.95 MB`**), lỗ hổng **Stored DOM XSS**, thiếu chiều **Update (Sửa)** trong CRUD, hộp thoại `alert()`/`confirm()` chặn luồng thao tác, sai lệch ảnh địa danh ngoài và lỗi ép kiểu `Number(null) === 0`.
+2. **Tái Thiết Kế Nghiệp Vụ & Trải Nghiệm Mượt Mà Như Ứng Dụng Thương Mại:** Đặc tả **6 User Stories (`US-01..US-06`)**, **11 Quy tắc Nghiệp vụ (`BR-01..BR-11`)** và **5 Yêu cầu Phi chức năng (`NFR-01..05`)** — bổ sung Deep-Link 1 chạm (`?dest=&title=&note=`), **Chế độ xem Dòng thời gian theo Ngày (`🗓️ Theo Ngày`)**, **Hoàn tác xóa tức thì (`↩ Hoàn tác` / `Ctrl+Z`)**, **Sao lưu/Nhập tệp JSON có kiểm định Schema**, **Máy trạng thái Trần ngân sách 3 ngưỡng** và **Phát hiện trùng khung giờ `< 60 phút`**.
+3. **Tháp Kiểm Thử 3 Tầng + Cổng Độ Bao Phủ `100% Coverage` Trên CI:** Mọi quy tắc được khóa tự động bằng **15 ca kiểm thử Unit & Static Crawler (`100%` Line & Function Coverage trên `planner-core.mjs`, cổng chặn CI `≥90%`)**, **7 kịch bản Playwright E2E chạy trình duyệt Chromium thật** và cổng tương tác trực tiếp **[`qa-report.html`](https://duynguyen1012.github.io/vietnam-travel-planner/qa-report.html)**.
 
 ---
 

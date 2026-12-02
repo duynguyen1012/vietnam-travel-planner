@@ -1,28 +1,70 @@
 document.addEventListener('DOMContentLoaded', () => {
-    // Inject floating button
-    const btn = document.createElement('button');
-    btn.className = 'theme-toggle-btn';
-    btn.innerHTML = '<i class="fas fa-moon"></i>';
-    btn.setAttribute('aria-label', 'Toggle Dark Mode');
-    document.body.appendChild(btn);
+  // 1. GPU-Accelerated Top Reading / Scroll Progress Bar
+  const progressBar = document.createElement('div');
+  progressBar.id = 'scroll-progress-bar';
+  progressBar.className = 'scroll-progress-bar';
+  progressBar.setAttribute('aria-hidden', 'true');
+  document.body.prepend(progressBar);
 
-    // Check local storage for theme
-    const currentTheme = localStorage.getItem('theme');
-    if (currentTheme === 'dark') {
-        document.body.classList.add('dark-mode');
-        btn.innerHTML = '<i class="fas fa-sun"></i>';
+  // 2. Smooth Back-to-Top Floating Button
+  const topBtn = document.createElement('button');
+  topBtn.type = 'button';
+  topBtn.id = 'scroll-top-btn';
+  topBtn.className = 'scroll-top-btn';
+  topBtn.innerHTML = '<i class="fas fa-arrow-up"></i>';
+  topBtn.setAttribute('aria-label', 'Cuộn mượt lên đầu trang');
+  topBtn.title = 'Lên đầu trang';
+  document.body.appendChild(topBtn);
+
+  topBtn.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  let ticking = false;
+  function onScrollFrame() {
+    const docEl = document.documentElement;
+    const maxScroll = docEl.scrollHeight - docEl.clientHeight;
+    const ratio = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
+    progressBar.style.transform = `scaleX(${ratio})`;
+    if (window.scrollY > 360) {
+      topBtn.classList.add('visible');
+    } else {
+      topBtn.classList.remove('visible');
     }
+    ticking = false;
+  }
 
-    // Toggle event
-    btn.addEventListener('click', () => {
-        document.body.classList.toggle('dark-mode');
-        let theme = 'light';
-        if (document.body.classList.contains('dark-mode')) {
-            theme = 'dark';
-            btn.innerHTML = '<i class="fas fa-sun"></i>';
-        } else {
-            btn.innerHTML = '<i class="fas fa-moon"></i>';
-        }
-        localStorage.setItem('theme', theme);
-    });
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (!ticking) {
+        window.requestAnimationFrame(onScrollFrame);
+        ticking = true;
+      }
+    },
+    { passive: true }
+  );
+  onScrollFrame();
+
+  // 3. Persistent Dark / Light Theme Toggle
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'theme-toggle-btn';
+  btn.innerHTML = '<i class="fas fa-moon"></i>';
+  btn.setAttribute('aria-label', 'Chuyển đổi chế độ Sáng / Tối');
+  btn.title = 'Chế độ Sáng / Tối';
+  document.body.appendChild(btn);
+
+  const currentTheme = localStorage.getItem('theme');
+  if (currentTheme === 'dark') {
+    document.body.classList.add('dark-mode');
+    btn.innerHTML = '<i class="fas fa-sun"></i>';
+  }
+
+  btn.addEventListener('click', () => {
+    document.body.classList.toggle('dark-mode');
+    const isDark = document.body.classList.contains('dark-mode');
+    btn.innerHTML = isDark ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>';
+    localStorage.setItem('theme', isDark ? 'dark' : 'light');
+  });
 });

@@ -1,23 +1,21 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Vietnam Travel Discovery & Smart Budget Planner — End-to-End QA Suite', () => {
+test.describe('Vietnam Travel Discovery & Smart Budget Planner v3.0 — End-to-End QA Suite', () => {
   test('E2E-01: Region filter, unaccented Vietnamese search & Attraction Modal deep-link handoff', async ({ page }) => {
     const pageErrors = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
     await page.goto('/index.html');
+    await expect(page.locator('#scroll-progress-bar')).toBeAttached();
     await expect(page.locator('.dest-card')).toHaveCount(6);
 
-    // Filter by Central Region (Miền Trung: Hội An + Đà Nẵng = 2 visible)
     await page.locator('.chip-btn[data-region="central"]').click();
     await expect(page.locator('.dest-card:visible')).toHaveCount(2);
 
-    // Unaccented search for "hoi an" -> exactly 1 visible
     await page.locator('#dest-search').fill('hoi an');
     await expect(page.locator('.dest-card:visible')).toHaveCount(1);
     await expect(page.locator('.dest-card:visible h3')).toContainText('Phố cổ Hội An');
 
-    // Navigate to Hoi An detail page, open first attraction modal & follow deep-link CTA
     await page.goto('/hoian.html');
     await page.locator('.suggested-card').first().click();
     await expect(page.locator('#tour-modal-container')).toBeVisible();
@@ -32,17 +30,15 @@ test.describe('Vietnam Travel Discovery & Smart Budget Planner — End-to-End QA
     expect(pageErrors).toEqual([]);
   });
 
-  test('E2E-02: Auto-seeded demo itinerary & Full CRUD lifecycle (Create, Edit, Toggle, Delete)', async ({ page }) => {
+  test('E2E-02: Full CRUD + Non-blocking 1-click Delete with Undo Toast rollback & Custom Clear Modal', async ({ page }) => {
     const pageErrors = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
     await page.goto('/planner.html');
-
-    // First-visit auto-seed: 5 multi-city demo items (2 done = 40%)
     await expect(page.locator('#total-count')).toHaveText('5');
     await expect(page.locator('#percent-done')).toHaveText('40%');
 
-    // Create a new activity
+    // Create new item
     await page.locator('#title').fill('Ăn Bún Quậy Kiến Xây Phú Quốc');
     await page.locator('#plan-destination').selectOption('phuquoc');
     await page.locator('#plan-category').selectOption('food');
@@ -50,46 +46,49 @@ test.describe('Vietnam Travel Discovery & Smart Budget Planner — End-to-End QA
     await page.locator('#priority').selectOption('high');
     await page.locator('#estimated-cost').fill('180000');
     await page.locator('#btn-submit-plan').click();
-
     await expect(page.locator('#total-count')).toHaveText('6');
-    await expect(page.locator('#plan-list')).toContainText('Ăn Bún Quậy Kiến Xây Phú Quốc');
 
-    // Edit the newly created item in-place
+    // Edit in-place
     const targetCard = page.locator('.plan-item', { hasText: 'Ăn Bún Quậy Kiến Xây Phú Quốc' });
     await targetCard.locator('button[data-action="edit"]').click();
-    await expect(page.locator('#form-heading')).toContainText('Cập Nhật Hoạt Động');
     await page.locator('#estimated-cost').fill('250000');
     await page.locator('#btn-submit-plan').click();
     await expect(targetCard).toContainText('250.000đ');
 
-    // Toggle completion status
+    // Toggle done -> 3/6 = 50%
     await targetCard.locator('button[data-action="toggle"]').click();
-    await expect(page.locator('#done-count')).toHaveText('3');
     await expect(page.locator('#percent-done')).toHaveText('50%');
 
-    // Delete item (accept confirm dialog)
-    page.once('dialog', (dialog) => dialog.accept());
+    // Non-blocking Delete -> count drops to 5 -> click Undo in toast -> count restores to 6!
     await targetCard.locator('button[data-action="delete"]').click();
     await expect(page.locator('#total-count')).toHaveText('5');
+    await expect(page.locator('#btn-undo-action')).toBeVisible();
+    await page.locator('#btn-undo-action').click();
+    await expect(page.locator('#total-count')).toHaveText('6');
+    await expect(page.locator('#plan-list')).toContainText('Ăn Bún Quậy Kiến Xây Phú Quốc');
+
+    // Accessible Custom Clear Modal + Undo restore
+    await page.locator('#btn-clear-all').click();
+    await expect(page.locator('#confirm-clear-modal')).toHaveClass(/open/);
+    await page.locator('#btn-confirm-clear-modal').click();
+    await expect(page.locator('#total-count')).toHaveText('0');
+    await page.locator('#btn-undo-action').click();
+    await expect(page.locator('#total-count')).toHaveText('6');
     expect(pageErrors).toEqual([]);
   });
 
   test('E2E-03: 3-State Trip Budget Cap transitions & <60m Schedule Conflict detection', async ({ page }) => {
     await page.goto('/planner.html');
 
-    // Demo total = 7,570,000 VND. Default cap = 10,000,000 -> 75.7% ('safe')
     await expect(page.locator('#budget-cap-status')).toHaveClass(/safe/);
 
-    // Click preset 8M -> 7.57M / 8.0M = 94.6% -> 'warning' (>=80%)
     await page.locator('.budget-preset-btn[data-cap="8000000"]').click();
     await expect(page.locator('#budget-cap-status')).toHaveClass(/warning/);
 
-    // Click preset 5M -> 7.57M / 5.0M = 151.4% -> 'over_budget' (+2.570.000đ)
     await page.locator('.budget-preset-btn[data-cap="5000000"]').click();
     await expect(page.locator('#budget-cap-status')).toHaveClass(/over_budget/);
     await expect(page.locator('#budget-cap-detail')).toContainText('2.570.000đ');
 
-    // Add two activities 30 minutes apart -> triggers schedule conflict alert (<60m)
     await page.locator('#title').fill('Check-in điểm A lúc 09:00');
     await page.locator('#deadline').fill('2028-08-15T09:00');
     await page.locator('#btn-submit-plan').click();
@@ -114,26 +113,74 @@ test.describe('Vietnam Travel Discovery & Smart Budget Planner — End-to-End QA
     expect(pwned).toBeUndefined();
     await expect(page.locator('#plan-list')).toContainText('<img src=x onerror="window.__xssPwned=true">');
 
-    // Toggle Dark Mode and verify persistence across reload
     await page.locator('.theme-toggle-btn').click();
     await expect(page.locator('body')).toHaveClass(/dark-mode/);
     await page.reload();
     await expect(page.locator('body')).toHaveClass(/dark-mode/);
   });
 
-  test('E2E-05: Interactive QA & BA Engineering Hub runs 12/12 live browser assertions', async ({ page }) => {
+  test('E2E-05: Interactive QA & BA Engineering Hub runs 15/15 live browser assertions', async ({ page }) => {
     await page.goto('/qa-report.html');
-    await expect(page.locator('#live-pass-summary')).toHaveText('12 / 12 PASS');
+    await expect(page.locator('#live-pass-summary')).toHaveText('15 / 15 PASS');
     await expect(page.locator('#live-pass-rate')).toHaveText('100%');
-    await expect(page.locator('#live-qa-tbody tr')).toHaveCount(12);
+    await expect(page.locator('#live-qa-tbody tr')).toHaveCount(15);
 
-    // Filter by Security XSS/CSV (2)
     await page.locator('#qa-filter-chips button[data-qafilter="Security"]').click();
-    await expect(page.locator('#live-qa-tbody tr')).toHaveCount(2);
+    await expect(page.locator('#live-qa-tbody tr')).toHaveCount(3);
 
-    // Re-run all tests button
     await page.locator('#qa-filter-chips button[data-qafilter="all"]').click();
     await page.locator('#btn-run-live-tests').click();
-    await expect(page.locator('#live-pass-summary')).toHaveText('12 / 12 PASS');
+    await expect(page.locator('#live-pass-summary')).toHaveText('15 / 15 PASS');
+  });
+
+  test('E2E-06: Day-by-Day Timeline grouping view & Cross-Destination Breadcrumb navigation', async ({ page }) => {
+    await page.goto('/planner.html');
+    await page.locator('#view-timeline-btn').click();
+    await expect(page.locator('#view-timeline-btn')).toHaveClass(/active/);
+    await expect(page.locator('.timeline-day-group')).toHaveCount(5);
+    await expect(page.locator('.timeline-day-header').first()).toContainText('Ngày 1');
+
+    // Cross-destination seamless navigation
+    await page.goto('/halong.html');
+    await expect(page.locator('.detail-breadcrumb')).toContainText('Vịnh Hạ Long');
+    await page.locator('.cross-dest-pill[href="ninhbinh.html"]').click();
+    await expect(page).toHaveURL(/ninhbinh\.html/);
+    await expect(page.locator('.detail-breadcrumb')).toContainText('Di Sản Ninh Bình');
+  });
+
+  test('E2E-07: JSON Backup Import rejects tampered negative-cost file and restores valid schema', async ({ page }) => {
+    await page.goto('/planner.html');
+    await expect(page.locator('#total-count')).toHaveText('5');
+
+    // 1. Upload tampered JSON with negative cost -> must reject & preserve 5 items
+    const badBuffer = Buffer.from(
+      JSON.stringify([{ title: 'Tampered', deadline: '2028-05-01T10:00', estimatedCost: -50000 }]),
+      'utf-8'
+    );
+    await page.locator('#json-import-input').setInputFiles({
+      name: 'tampered.json',
+      mimeType: 'application/json',
+      buffer: badBuffer,
+    });
+    await expect(page.locator('#toast-banner')).toContainText('Lỗi nhập JSON');
+    await expect(page.locator('#total-count')).toHaveText('5');
+
+    // 2. Upload valid v3.0 JSON backup with 2 items & custom 6,000,000 VND cap -> restores cleanly
+    const validPayload = {
+      schemaVersion: '3.0',
+      budgetCapVnd: 6000000,
+      plans: [
+        { id: 'imp_1', title: 'Tour Tràng An', destination: 'ninhbinh', category: 'sightseeing', deadline: '2028-05-10T08:00', priority: 'high', estimatedCost: 850000, status: 'done' },
+        { id: 'imp_2', title: 'Dê núi Hoa Lư', destination: 'ninhbinh', category: 'food', deadline: '2028-05-10T12:30', priority: 'medium', estimatedCost: 450000, status: 'pending' },
+      ],
+    };
+    await page.locator('#json-import-input').setInputFiles({
+      name: 'valid_backup.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(validPayload), 'utf-8'),
+    });
+    await expect(page.locator('#total-count')).toHaveText('2');
+    await expect(page.locator('#budget-cap-input')).toHaveValue('6000000');
+    await expect(page.locator('#percent-done')).toHaveText('50%');
   });
 });

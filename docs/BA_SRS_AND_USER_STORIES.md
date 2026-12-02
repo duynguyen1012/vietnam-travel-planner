@@ -108,3 +108,15 @@ sequenceDiagram
 | **BR-07** | Verified landmark imagery + `onerror` local hero fallback + deep-links | `US-02` | `modal.js`, `*.html` | `TC-TRV-09`, `TC-TRV-10`, `E2E-01` |
 | **BR-08** | 3-State Trip Budget Cap (`<80%` safe, `80–100%` warning, `>100%` over) | `US-04` | `evaluateBudgetCap()` | `TC-TRV-12`, `E2E-03`, `E2E-05` |
 | **BR-09** | Pending schedule conflict alert when `|t2 - t1| < 60 min` | `US-05` | `detectScheduleConflicts()` | `TC-TRV-13`, `E2E-03`, `E2E-05` |
+| **BR-10** | Chronological Day-by-Day Timeline grouping with per-day VNĐ subtotals | `US-03`, `US-05` | `groupPlansByDay()` | `TC-TRV-14`, `E2E-06` |
+| **BR-11** | Schema-validated JSON backup/import (`<=200` items, cost/date checks, ID dedup) + 1-click Undo rollback | `US-06` | `serializePlansBackup()`, `parseAndValidatePlansJson()` | `TC-TRV-15`, `E2E-06`, `E2E-07` |
+
+---
+
+## 6. Non-Functional Requirements (`NFR-01` .. `NFR-05`)
+
+- **NFR-01 (Asset & Network Efficiency):** Total bundled destination hero imagery compressed from `8.61 MB` to `1.95 MB` (**77.4% reduction**) via `1920px` progressive JPEG & `AVIF` with `decoding="async"` and `loading="lazy"`.
+- **NFR-02 (60fps Rendering & Zero Chart Thrashing):** Search/filter inputs execute debounced `DocumentFragment` list updates (`renderListOnly()`) without re-rendering `Chart.js`; data mutations morph charts smoothly in place via `.update()`.
+- **NFR-03 (Forgiving UX & Zero Thread-Blocking Dialogs):**Zero `window.alert()` or `window.confirm()` calls in production flows; destructive actions provide an immediate **6-second Undo Toast (`↩ Hoàn tác` + `Ctrl+Z`)** and an accessible `Escape`-dismissible modal.
+- **NFR-04 (Accessibility & Motion Sensitivity):** Full `aria-label` / `role="dialog"` / `aria-live="polite"` attributes plus `@media (prefers-reduced-motion: reduce)` support.
+- **NFR-05 (Automated CI Coverage Gate):** Domain core (`assets/js/planner-core.mjs`) enforces **`≥ 90%` line & function coverage** alongside `100%` pass rate across Node Unit/Static and Chromium Playwright E2E suites.

@@ -1,12 +1,13 @@
 {
   "name": "vietnam-travel-planner",
-  "version": "2.5.0",
-  "description": "QA-Verified Vietnam Travel Discovery & Smart Trip/Budget Planner — Full CRUD, 3-State Budget Cap, Conflict Detection, Dual Chart.js KPIs, Live QA/BA Hub & Playwright E2E CI.",
+  "version": "3.0.0",
+  "description": "QA-Verified Vietnam Travel Discovery & Smart Budget Planner — Full CRUD, Timeline View, 3-State Budget Cap, Undo & JSON Schema Guard, Live QA/BA Hub & Playwright E2E CI.",
   "type": "module",
   "scripts": {
     "start": "node scripts/serve.mjs",
-    "test": "npm run test:unit && npm run test:e2e",
+    "test": "npm run test:coverage && npm run test:e2e",
     "test:unit": "node --test tests/plannerCore.test.mjs tests/siteIntegrity.test.mjs",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-lines=90 --test-coverage-functions=90 tests/plannerCore.test.mjs tests/siteIntegrity.test.mjs",
     "test:e2e": "playwright test"
   },
   "repository": {

@@ -291,6 +291,132 @@ export function detectScheduleConflicts(plans, windowMinutes = 60) {
   };
 }
 
+/**
+ * BR-10: Groups filtered activities chronologically by calendar day (YYYY-MM-DD)
+ * and computes per-day VNĐ subtotals and completion counts for Timeline View.
+ */
+export function groupPlansByDay(plans) {
+  const safePlans = Array.isArray(plans) ? plans : [];
+  const buckets = new Map();
+
+  for (const p of safePlans) {
+    const rawDate = String(p?.deadline || '').trim();
+    const match = rawDate.match(/^(\d{4}-\d{2}-\d{2})/);
+    const dateKey = match ? match[1] : 'unscheduled';
+    if (!buckets.has(dateKey)) {
+      buckets.set(dateKey, []);
+    }
+    buckets.get(dateKey).push(p);
+  }
+
+  const sortedKeys = [...buckets.keys()].sort((a, b) => {
+    if (a === 'unscheduled') return 1;
+    if (b === 'unscheduled') return -1;
+    return a.localeCompare(b);
+  });
+
+  return sortedKeys.map((dateKey, idx) => {
+    const items = [...buckets.get(dateKey)].sort((a, b) => {
+      const ta = new Date(a.deadline || 0).getTime() || 0;
+      const tb = new Date(b.deadline || 0).getTime() || 0;
+      return ta - tb;
+    });
+    const dayTotalVnd = items.reduce((sum, item) => sum + Math.max(0, Number(item.estimatedCost) || 0), 0);
+    const doneCount = items.filter((item) => item.status === 'done').length;
+
+    return {
+      dayNumber: idx + 1,
+      dateKey,
+      items,
+      totalCount: items.length,
+      doneCount,
+      dayTotalVnd,
+    };
+  });
+}
+
+/**
+ * BR-11: Serializes and validates portable JSON itinerary backups against corrupt or malicious payloads.
+ */
+export function serializePlansBackup(plans, budgetCapVnd = 10_000_000) {
+  return JSON.stringify(
+    {
+      schemaVersion: '3.0',
+      exportedAt: new Date().toISOString(),
+      budgetCapVnd: Math.max(0, Math.round(Number(budgetCapVnd) || 0)),
+      plans: Array.isArray(plans) ? plans : [],
+    },
+    null,
+    2
+  );
+}
+
+export function parseAndValidatePlansJson(rawJsonText) {
+  if (typeof rawJsonText !== 'string' || !rawJsonText.trim()) {
+    return { valid: false, error: 'INVALID_JSON_SYNTAX', message: 'Tệp JSON trống hoặc không đọc được.' };
+  }
+
+  let parsed;
+  try {
+    parsed = JSON.parse(rawJsonText);
+  } catch (_) {
+    return { valid: false, error: 'INVALID_JSON_SYNTAX', message: 'Cú pháp tệp JSON không hợp lệ.' };
+  }
+
+  const rawList = Array.isArray(parsed) ? parsed : parsed && Array.isArray(parsed.plans) ? parsed.plans : null;
+  if (!rawList) {
+    return {
+      valid: false,
+      error: 'INVALID_SCHEMA_FORMAT',
+      message: 'Cấu trúc JSON phải chứa mảng "plans" hợp lệ.',
+    };
+  }
+
+  if (rawList.length === 0) {
+    return { valid: false, error: 'EMPTY_IMPORT', message: 'Tệp JSON không có hoạt động nào để nhập.' };
+  }
+
+  if (rawList.length > 200) {
+    return { valid: false, error: 'PAYLOAD_TOO_LARGE', message: 'Tối đa 200 hoạt động trong một lần nhập JSON.' };
+  }
+
+  const validatedItems = [];
+  const seenIds = new Set();
+
+  for (let i = 0; i < rawList.length; i += 1) {
+    const check = validatePlanInput(rawList[i], { allowPastDate: true });
+    if (!check.valid) {
+      return {
+        valid: false,
+        error: 'INVALID_ITEM_AT_INDEX',
+        index: i,
+        itemError: check.error,
+        message: `Dòng dữ liệu #${i + 1} không hợp lệ: ${check.message}`,
+      };
+    }
+    let cleanId = String(check.item.id);
+    if (seenIds.has(cleanId)) {
+      cleanId = `${cleanId}_${i}`;
+    }
+    seenIds.add(cleanId);
+    validatedItems.push({ ...check.item, id: cleanId });
+  }
+
+  let importedCap = null;
+  if (parsed && !Array.isArray(parsed) && parsed.budgetCapVnd !== undefined) {
+    const numCap = Number(parsed.budgetCapVnd);
+    if (Number.isFinite(numCap) && numCap >= 0 && numCap <= 10_000_000_000) {
+      importedCap = Math.round(numCap);
+    }
+  }
+
+  return {
+    valid: true,
+    items: validatedItems,
+    budgetCapVnd: importedCap,
+  };
+}
+
 export function buildPlansCsv(plans) {
   const header = [
     'ID',

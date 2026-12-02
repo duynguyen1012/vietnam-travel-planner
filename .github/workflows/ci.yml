@@ -23,8 +23,8 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Run Unit & Static Site Crawler Suite
-        run: npm run test:unit
+      - name: Run Unit, Static Crawler & >=90% Code Coverage Gate
+        run: npm run test:coverage
 
   playwright-e2e:
     name: Chromium Headless Browser E2E Suite (Playwright)

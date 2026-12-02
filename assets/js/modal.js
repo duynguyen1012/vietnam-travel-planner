@@ -3,8 +3,8 @@ const HERO_FALLBACK_BY_SLUG = {
   hoian: 'assets/img/hoian.jpg',
   sapa: 'assets/img/sapa.jpg',
   phuquoc: 'assets/img/phuquoc.avif',
-  danang: 'assets/img/danang.png',
-  ninhbinh: 'assets/img/ninhbinh.png',
+  danang: 'assets/img/danang.jpg',
+  ninhbinh: 'assets/img/ninhbinh.jpg',
 };
 
 function inferPageDestinationSlug() {

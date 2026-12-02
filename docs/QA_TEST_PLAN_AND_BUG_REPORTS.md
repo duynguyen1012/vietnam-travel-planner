@@ -144,3 +144,12 @@ stateDiagram-v2
 - **Severity:** `Medium` | **Priority:** `P1` | **Status:** `Verified Fixed`
 - **Why Unit Tests Missed It & E2E Caught It:** Pure unit tests (`TC-TRV-12`) passed explicit numeric arguments into `evaluateBudgetCap()`, whereas on a brand-new browser profile `localStorage.getItem('travelBudgetCapVnd')` returns `null`. In JavaScript, `Number(null)` coerces to `0` (`Number.isFinite(0) === true`), silently overriding the `10,000,000 VNĐ` default cap to `unconfigured` (`0đ`).
 - **Fix:** Explicitly checked `rawStoredCap === null || rawStoredCap === ''` prior to numeric coercion in `assets/js/planner.js`, then verified `E2E-03` green on fresh browser context.
+
+### `BUG-TRV-008` — Non-Functional Performance: Chart.js Render Thrashing on Search Keystrokes & `8.61 MB` Hero Payload (`NFR`)
+- **Severity:** `Medium` | **Priority:** `P1` | **Status:** `Verified Fixed in v3.0`
+- **Actual Result (Pre-v3.0):**
+  1. Typing into `#search-keyword` invoked `renderPlans()`, which destroyed and recreated both `Chart.js` `<canvas>` instances on **every single keystroke** even though underlying KPI/budget totals were unchanged.
+  2. Uncompressed hero assets (`halong.jpeg` `3.78 MB`, `sapa.jpg` `2.90 MB`, PNG landscapes) totaled `8.61 MB`, while simultaneous `position: fixed` + `background-attachment: fixed` + full-screen `backdrop-filter: blur(10px)` caused GPU scroll jank.
+- **Root Cause Fix (v3.0):**
+  1. Decoupled `renderListOnly()` (debounced `60ms` on keystrokes, `0ms` chart overhead) from `updateStatsAndCharts()` (in-place `.update()` chart morphing).
+  2. Compressed hero photography via `LANCZOS` progressive JPEG (`8.61 MB → 1.95 MB`, **-77.4% payload**) and switched to GPU-composited `translateZ(0)` static backdrop blur + `prefers-reduced-motion` support.

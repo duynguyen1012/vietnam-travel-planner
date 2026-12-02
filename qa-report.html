@@ -185,13 +185,13 @@
       <span class="qa-hero-badge"><i class="fas fa-robot"></i> Playwright Chromium E2E + Node Unit CI</span>
       <span class="qa-hero-badge"><i class="fas fa-sitemap"></i> BA SRS • Gherkin BDD • RTM</span>
     </div>
-    <h1> Trung Tâm Kiểm Định Chất Lượng (QA) & Phân Tích Nghiệp Vụ (BA)</h1>
+    <h1>Trung Tâm Kiểm Định Chất Lượng (QA) & Phân Tích Nghiệp Vụ (BA)</h1>
     <p>
-      Trang kỹ thuật tương tác trực tiếp minh chứng quy trình <strong>Kiểm thử Phần mềm (Software Testing)</strong> và <strong>Phân tích Nghiệp vụ (Business Analysis)</strong> áp dụng cho hệ thống <em>Vietnam Travel Discovery & Smart Trip/Budget Planner v2.5</em>.
+      Trang kỹ thuật tương tác trực tiếp minh chứng quy trình <strong>Kiểm thử Chức năng & Phi chức năng (Functional / Security / Performance QA)</strong> và <strong>Phân tích Nghiệp vụ (Business Analysis)</strong> áp dụng cho hệ thống <em>Vietnam Travel Discovery & Smart Trip/Budget Planner v3.0</em>.
     </p>
     <div style="display: flex; gap: 0.85rem; justify-content: center; flex-wrap: wrap;">
       <button type="button" id="btn-run-live-tests" class="btn-primary" style="background: linear-gradient(135deg, #10b981, #059669);">
-        <i class="fas fa-play"></i> &nbsp;Chạy Trực Tiếp 12 Ca Kiểm Thử Trên Trình Duyệt
+        <i class="fas fa-play"></i> &nbsp;Chạy Trực Tiếp 15 Ca Kiểm Thử Trên Trình Duyệt
       </button>
       <a href="planner.html" class="btn-primary" style="background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.4);">
         Mở Bảng Smart Planner &nbsp;<i class="fas fa-external-link-alt"></i>
@@ -206,22 +206,22 @@
         <div>
           <h2 style="font-size: 1.45rem;"><i class="fas fa-bolt" style="color: #10b981;"></i> 1. Live Browser QA Assertion Runner (Thực thi trực tiếp <code>planner-core.mjs</code>)</h2>
           <p style="color: var(--text-muted); font-size: 0.93rem; margin-top: 4px;">
-            Nạp trực tiếp module nghiệp vụ thật của ứng dụng và kiểm chứng 12 kịch bản Giá trị biên (BVA), Phân vùng tương đương (EP), Bảng quyết định (Decision Table) & Bảo mật XSS/CSV ngay trên trình duyệt của bạn.
+            Nạp trực tiếp module nghiệp vụ thật của ứng dụng và kiểm chứng 15 kịch bản Giá trị biên (BVA), Phân vùng tương đương (EP), Bảng quyết định (Decision Table), Schema JSON & Bảo mật XSS/CSV ngay trên trình duyệt của bạn.
           </p>
         </div>
         <div class="region-chips" id="qa-filter-chips">
-          <button type="button" class="chip-btn active" data-qafilter="all">Tất cả (12)</button>
+          <button type="button" class="chip-btn active" data-qafilter="all">Tất cả (15)</button>
           <button type="button" class="chip-btn" data-qafilter="BVA">BVA Biên (4)</button>
-          <button type="button" class="chip-btn" data-qafilter="EP">EP Phân vùng (3)</button>
-          <button type="button" class="chip-btn" data-qafilter="DT/State">Decision & State (3)</button>
-          <button type="button" class="chip-btn" data-qafilter="Security">Security XSS/CSV (2)</button>
+          <button type="button" class="chip-btn" data-qafilter="EP">EP Phân vùng (4)</button>
+          <button type="button" class="chip-btn" data-qafilter="DT/State">Decision & State (4)</button>
+          <button type="button" class="chip-btn" data-qafilter="Security">Security XSS/CSV/JSON (3)</button>
         </div>
       </div>
 
       <div class="qa-scoreboard">
         <div class="qa-score-box">
           <div class="kpi-label">Kết quả thực thi</div>
-          <div class="qa-score-num" id="live-pass-summary">0 / 12 PASS</div>
+          <div class="qa-score-num" id="live-pass-summary">0 / 15 PASS</div>
         </div>
         <div class="qa-score-box">
           <div class="kpi-label">Tỷ lệ đạt (Pass Rate)</div>
@@ -233,7 +233,7 @@
         </div>
         <div class="qa-score-box">
           <div class="kpi-label">Phạm vi bao phủ quy tắc</div>
-          <div class="qa-score-num">BR-01 &rarr; BR-09</div>
+          <div class="qa-score-num">BR-01 &rarr; BR-11</div>
         </div>
       </div>
 
@@ -421,6 +421,9 @@
       computePlannerKpis,
       evaluateBudgetCap,
       detectScheduleConflicts,
+      groupPlansByDay,
+      serializePlansBackup,
+      parseAndValidatePlansJson,
       buildPlansCsv,
       getDefaultDemoPlans,
     } from './assets/js/planner-core.mjs';
@@ -584,6 +587,47 @@
           ]);
           const ok = csv.startsWith('\uFEFF') && csv.includes(`"'=CMD|'/C calc'!A0"`) && csv.includes(`"'@SUM(1,2)"`);
           return { ok, actual: `BOM=true | Escaped cells: "'=CMD..." & "'@SUM(1,2)"` };
+        },
+      },
+      {
+        id: 'EP-04',
+        group: 'EP',
+        rule: 'BR-10',
+        desc: 'Gom nhóm Timeline theo Ngày (Day-by-Day) & tính chuẩn tổng chi phí VNĐ từng ngày',
+        run: () => {
+          const groups = groupPlansByDay([
+            { id: 'b', title: 'Chiều', deadline: '2027-04-18T16:00', estimatedCost: 550000, status: 'pending' },
+            { id: 'a', title: 'Sáng', deadline: '2027-04-18T08:00', estimatedCost: 450000, status: 'done' },
+            { id: 'c', title: 'Hôm sau', deadline: '2027-04-19T09:00', estimatedCost: 300000, status: 'pending' },
+          ]);
+          const ok = groups.length === 2 && groups[0].dayTotalVnd === 1_000_000 && groups[0].items[0].id === 'a' && groups[1].dayNumber === 2;
+          return { ok, actual: `${groups.length} ngày | Ngày 1: ${groups[0].dayTotalVnd.toLocaleString('vi-VN')}đ (${groups[0].doneCount}/${groups[0].totalCount} done)` };
+        },
+      },
+      {
+        id: 'SEC-03',
+        group: 'Security',
+        rule: 'BR-11',
+        desc: 'Chặn tệp JSON sai cú pháp, sai Schema hoặc cài cắm chi phí âm khi Import',
+        run: () => {
+          const badSyntax = parseAndValidatePlansJson('{broken_json');
+          const badSchema = parseAndValidatePlansJson('{"plans": "not-an-array"}');
+          const badItem = parseAndValidatePlansJson(JSON.stringify([{ title: 'Hack', deadline: '2027-05-01T09:00', estimatedCost: -5000 }]));
+          const ok = badSyntax.error === 'INVALID_JSON_SYNTAX' && badSchema.error === 'INVALID_SCHEMA_FORMAT' && badItem.error === 'INVALID_ITEM_AT_INDEX';
+          return { ok, actual: `syntax:${badSyntax.error} | schema:${badSchema.error} | negCost:${badItem.itemError}` };
+        },
+      },
+      {
+        id: 'ST-03',
+        group: 'DT/State',
+        rule: 'BR-11',
+        desc: 'Sao lưu & Khôi phục JSON Round-Trip bảo toàn 100% dữ liệu lịch trình & hạn mức trần',
+        run: () => {
+          const demo = getDefaultDemoPlans(2027);
+          const jsonText = serializePlansBackup(demo, 8_500_000);
+          const restored = parseAndValidatePlansJson(jsonText);
+          const ok = restored.valid && restored.items.length === 5 && restored.budgetCapVnd === 8_500_000;
+          return { ok, actual: `Restored ${restored.items.length}/5 items | budgetCap=${restored.budgetCapVnd?.toLocaleString('vi-VN')}đ` };
         },
       },
     ];

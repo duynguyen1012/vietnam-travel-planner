@@ -1,8 +1,8 @@
 <div align="center">
 
-# ✈️ Vietnam Travel Discovery & Smart Trip/Budget Planner (`v2.5`)
+# ✈️ Vietnam Travel Discovery & Smart Trip/Budget Planner (`v3.0`)
 
-**A QA-Verified, Requirements-Driven Web Application Unifying Multi-Region Heritage Discovery, Real-Time Itinerary CRUD, 3-State Budget Ceiling Analytics & Automated Playwright E2E Quality Gates**
+**A QA-Verified, Performance-Optimized Web Platform Unifying Multi-Region Heritage Discovery, Timeline & Budget Ceiling CRUD, Undo/JSON Schema Guards & Automated Playwright E2E Quality Gates**
 
 <p>
   <a href="README.md"><strong>🇬🇧 English</strong></a> ·
@@ -14,9 +14,9 @@
 </p>
 
 [![QA & Playwright E2E CI](https://github.com/duynguyen1012/vietnam-travel-planner/actions/workflows/ci.yml/badge.svg)](https://github.com/duynguyen1012/vietnam-travel-planner/actions/workflows/ci.yml)
-[![Playwright E2E](https://img.shields.io/badge/Playwright_Chromium-5%2F5_E2E_Passing-2ea043?logo=playwright&logoColor=white)](tests/e2e/travelPlanner.spec.mjs)
-[![Unit & Static QA](https://img.shields.io/badge/Node_20_QA-13%2F13_BVA%2FEP_Passing-0ea5e9?logo=nodedotjs&logoColor=white)](tests/)
-[![ISTQB Design](https://img.shields.io/badge/ISTQB-EP_%E2%80%A2_BVA_%E2%80%A2_Decision_Table-7c3aed)](docs/QA_TEST_PLAN_AND_BUG_REPORTS.md)
+[![Playwright E2E](https://img.shields.io/badge/Playwright_Chromium-7%2F7_E2E_Passing-2ea043?logo=playwright&logoColor=white)](tests/e2e/travelPlanner.spec.mjs)
+[![Coverage](https://img.shields.io/badge/Domain_Coverage-100%25_Lines_%26_Funcs_(%E2%89%A590%25_Gate)-0ea5e9?logo=nodedotjs&logoColor=white)](tests/)
+[![ISTQB Design](https://img.shields.io/badge/ISTQB-EP_%E2%80%A2_BVA_%E2%80%A2_Decision_%E2%80%A2_NFR-7c3aed)](docs/QA_TEST_PLAN_AND_BUG_REPORTS.md)
 [![Live Demo](https://img.shields.io/badge/GitHub_Pages-Live_Demo-0f766e?logo=github)](https://duynguyen1012.github.io/vietnam-travel-planner/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
@@ -43,14 +43,14 @@
       <a href="https://duynguyen1012.github.io/vietnam-travel-planner/planner.html">
         <img src="docs/assets/preview-planner.jpg" alt="Smart Trip and Budget Analytics Dashboard" width="100%" />
       </a>
-      <p align="center"><sub>Real-time VNĐ ceiling bar (<code>Safe &lt;80%</code> • <code>Warning ≥80%</code> • <code>Over &gt;100%</code>), <code>&lt;60m</code> conflict detection &amp; live KPIs.</sub></p>
+      <p align="center"><sub>Real-time VNĐ ceiling bar, Day-by-Day Timeline view, 1-click Undo Toast, JSON Schema Backup &amp; smooth Chart.js morphing.</sub></p>
     </td>
     <td width="50%" valign="top">
       <h4 align="center">🧪 Interactive In-Browser QA Runner &amp; Defect Hub</h4>
       <a href="https://duynguyen1012.github.io/vietnam-travel-planner/qa-report.html">
         <img src="docs/assets/preview-qa-hub.jpg" alt="Interactive QA Testing and Business Analysis Hub" width="100%" />
       </a>
-      <p align="center"><sub>Execute <strong>12 live BVA / EP / Security assertions</strong> directly in your browser + inspect 7 Jira-style Bug Reports &amp; RTM.</sub></p>
+      <p align="center"><sub>Execute <strong>15 live BVA / EP / Security / Schema assertions</strong> directly in your browser + inspect 8 Jira-style Bug Reports &amp; RTM.</sub></p>
     </td>
   </tr>
 </table>
@@ -61,11 +61,11 @@
 
 Travelers planning multi-stop journeys across Vietnam typically bounce between static travel blogs, note-taking apps with zero overlap warnings, and disconnected Excel sheets.
 
-**Vietnam Travel Discovery & Smart Trip/Budget Planner (`v2.5`)** solves that friction in one instant-loading web platform—while serving as an end-to-end **Software Testing (QA) & Business Analysis (BA) case study**:
+**Vietnam Travel Discovery & Smart Trip/Budget Planner (`v3.0`)** solves that friction in one instant-loading web platform—while serving as an end-to-end **Software Testing (QA) & Business Analysis (BA) case study**:
 
-1. **From Buggy Prototype to Verified Production App:** Starting from an unverified university coursework baseline (`v1.0`), I performed a structured **Static & Exploratory QA Audit** that uncovered **7 real-world defects** (`Chart.js` canvas reuse crash, hardcoded `[2, 5]` metrics, stored DOM XSS, missing CRUD Edit mode, blocking `alert()` auth wall, corrupted external media, and a subtle `Number(null) === 0` cold-start coercion bug).
-2. **Requirements-Driven Re-Engineering:** Authored formal **User Stories (`US-01..06`)** with Gherkin (`Given/When/Then`) acceptance criteria and **9 Business Rules (`BR-01..BR-09`)**, introducing 1-click landmark-to-planner deep-linking (`?dest=&title=&note=`), a **3-State Trip Budget Ceiling Engine**, and **Automatic `<60 Minute` Schedule Conflict Detection**.
-3. **3-Layer Automated Quality Gate:** Protected every requirement and defect fix behind **13 Node.js Unit & Static Crawler tests**, **5 real Chromium Playwright E2E user journeys**, and an interactive **Live QA Hub (`qa-report.html`)** running in GitHub Actions CI on every push.
+1. **From Buggy Prototype to Verified Production App:** Starting from an unverified university coursework baseline (`v1.0`), I performed a structured **Functional, Security & Non-Functional Performance QA Audit** that uncovered and resolved **8 real-world defects** (`Chart.js` canvas reuse crash, keystroke chart render-thrashing, `8.61 MB` uncompressed hero payload, stored DOM XSS, missing CRUD Edit mode, blocking `alert()`/`confirm()` dialogs, corrupted external media, and a `Number(null) === 0` cold-start coercion bug).
+2. **Requirements-Driven Re-Engineering & Buttery UX:** Authored formal **User Stories (`US-01..06`)** with Gherkin (`Given/When/Then`) acceptance criteria, **11 Business Rules (`BR-01..BR-11`)**, and **5 Non-Functional Requirements (`NFR-01..05`)**—delivering `-77.4%` faster image payloads, GPU-composited scroll progress, **Day-by-Day Timeline grouping**, **1-click Undo Toast (`Ctrl+Z`)**, **Schema-Validated JSON Backup/Import**, **3-State Trip Budget Ceiling**, and **`<60 Minute` Schedule Conflict Detection**.
+3. **3-Layer Automated Quality & Coverage Gate:** Protected every requirement behind **15 Node.js Unit & Static Crawler tests (`100%` line & function coverage on `planner-core.mjs`, `≥90%` CI gate)**, **7 real Chromium Playwright E2E user journeys**, and an interactive **Live QA Hub (`qa-report.html`)**.
 
 ---
 

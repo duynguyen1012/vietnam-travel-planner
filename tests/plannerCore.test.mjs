@@ -10,6 +10,9 @@ import {
   computePlannerKpis,
   evaluateBudgetCap,
   detectScheduleConflicts,
+  groupPlansByDay,
+  serializePlansBackup,
+  parseAndValidatePlansJson,
   buildPlansCsv,
   getDefaultDemoPlans,
 } from '../assets/js/planner-core.mjs';
@@ -214,4 +217,50 @@ test('TC-TRV-13: detectScheduleConflicts flags pending items <60m apart and igno
     { id: 'p2', status: 'pending', deadline: '2026-08-10T09:15' },
   ]);
   assert.equal(doneExcluded.conflictCount, 0);
+});
+
+test('TC-TRV-14: groupPlansByDay groups chronologically, handles unscheduled items, and sums daily VND subtotals', () => {
+  const groups = groupPlansByDay([
+    { id: '3', title: 'Chưa xếp ngày', deadline: '', estimatedCost: 100000, status: 'pending' },
+    { id: '2', title: 'Chiều Ngày 1', deadline: '2027-04-18T15:00', estimatedCost: 600000, status: 'pending' },
+    { id: '1', title: 'Sáng Ngày 1', deadline: '2027-04-18T08:30', estimatedCost: 400000, status: 'done' },
+    { id: '4', title: 'Sáng Ngày 2', deadline: '2027-04-19T09:00', estimatedCost: 250000, status: 'pending' },
+  ]);
+
+  assert.equal(groups.length, 3);
+  assert.equal(groups[0].dateKey, '2027-04-18');
+  assert.equal(groups[0].dayNumber, 1);
+  assert.equal(groups[0].dayTotalVnd, 1_000_000);
+  assert.equal(groups[0].doneCount, 1);
+  assert.deepEqual(groups[0].items.map((x) => x.id), ['1', '2']);
+  assert.equal(groups[2].dateKey, 'unscheduled');
+});
+
+test('TC-TRV-15: serializePlansBackup & parseAndValidatePlansJson enforce strict schema and boundary guards', () => {
+  assert.equal(parseAndValidatePlansJson('').error, 'INVALID_JSON_SYNTAX');
+  assert.equal(parseAndValidatePlansJson('{malformed').error, 'INVALID_JSON_SYNTAX');
+  assert.equal(parseAndValidatePlansJson('{"plans": "bad"}').error, 'INVALID_SCHEMA_FORMAT');
+  assert.equal(parseAndValidatePlansJson('[]').error, 'EMPTY_IMPORT');
+
+  const overflow = Array.from({ length: 201 }, (_, i) => ({
+    id: `id_${i}`,
+    title: 'Hợp lệ',
+    deadline: '2027-05-01T09:00',
+  }));
+  assert.equal(parseAndValidatePlansJson(JSON.stringify(overflow)).error, 'PAYLOAD_TOO_LARGE');
+
+  const tamperedCost = JSON.stringify([{ title: 'Hack', deadline: '2027-05-01T09:00', estimatedCost: -999 }]);
+  const badRes = parseAndValidatePlansJson(tamperedCost);
+  assert.equal(badRes.valid, false);
+  assert.equal(badRes.error, 'INVALID_ITEM_AT_INDEX');
+  assert.equal(badRes.itemError, 'INVALID_COST');
+
+  // Round-trip + duplicate ID deduplication
+  const demo = getDefaultDemoPlans(2027);
+  const dupPayload = serializePlansBackup([demo[0], { ...demo[0] }], 9_200_000);
+  const restored = parseAndValidatePlansJson(dupPayload);
+  assert.equal(restored.valid, true);
+  assert.equal(restored.items.length, 2);
+  assert.notEqual(restored.items[0].id, restored.items[1].id);
+  assert.equal(restored.budgetCapVnd, 9_200_000);
 });

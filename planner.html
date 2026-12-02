@@ -36,6 +36,13 @@
         <button type="button" id="btn-export-csv" class="chip-btn" title="Tải danh sách đang lọc ra file CSV mở bằng Excel">
           <i class="fas fa-file-csv"></i> Xuất CSV (Excel)
         </button>
+        <button type="button" id="btn-export-json" class="chip-btn" title="Sao lưu toàn bộ lịch trình & hạn mức ra tệp JSON">
+          <i class="fas fa-download"></i> Xuất JSON
+        </button>
+        <button type="button" id="btn-import-json" class="chip-btn" title="Khôi phục lịch trình từ tệp sao lưu JSON (có kiểm định Schema)">
+          <i class="fas fa-upload"></i> Nhập JSON
+        </button>
+        <input type="file" id="json-import-input" accept=".json,application/json" style="display: none;" aria-label="Tệp JSON nhập lịch trình">
         <button type="button" id="btn-print-itinerary" class="chip-btn" title="In lịch trình A4 hoặc lưu thành PDF">
           <i class="fas fa-print"></i> In / Lưu PDF
         </button>
@@ -194,7 +201,13 @@
       <!-- Right Column: Multi-Filter Toolbar & Itinerary List -->
       <section class="planner-card">
         <div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 18px;">
-          <h2 style="font-size: 1.25rem;">Danh Sách Hoạt Động</h2>
+          <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+            <h2 style="font-size: 1.25rem; margin: 0;">Danh Sách Hoạt Động</h2>
+            <div class="view-toggle-group" role="group" aria-label="Chế độ hiển thị lịch trình">
+              <button type="button" id="view-list-btn" class="view-toggle-btn active"><i class="fas fa-list-ul"></i> Danh sách</button>
+              <button type="button" id="view-timeline-btn" class="view-toggle-btn"><i class="fas fa-calendar-day"></i> Theo Ngày</button>
+            </div>
+          </div>
           <input type="search" id="search-keyword" placeholder="🔍 Tìm không dấu / có dấu..."
             aria-label="Tìm kiếm hoạt động"
             style="padding: 9px 15px; border-radius: 999px; border: 1px solid #d1d5db; min-width: 220px;">
@@ -235,6 +248,24 @@
       </section>
     </div>
   </main>
+
+  <!-- Accessible Custom Glass Confirmation Modal (Replaces blocking window.confirm) -->
+  <div id="confirm-clear-modal" class="custom-confirm-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+    <div class="custom-confirm-box">
+      <h3 id="confirm-modal-title" style="font-size: 1.2rem; margin-bottom: 0.5rem; color: #dc2626;">
+        <i class="fas fa-exclamation-circle"></i> Xóa toàn bộ lịch trình?
+      </h3>
+      <p style="color: var(--text-muted); font-size: 0.93rem; margin-bottom: 1.35rem;">
+        Toàn bộ các hoạt động hiện tại sẽ được dọn sạch (bạn vẫn có thể bấm <strong>Hoàn tác</strong> ngay trên thanh thông báo nếu đổi ý).
+      </p>
+      <div style="display: flex; justify-content: flex-end; gap: 0.65rem;">
+        <button type="button" id="btn-cancel-clear-modal" class="chip-btn">Giữ lại</button>
+        <button type="button" id="btn-confirm-clear-modal" class="chip-btn" style="background: #dc2626; color: #ffffff; border-color: #dc2626;">
+          Xác nhận xóa hết
+        </button>
+      </div>
+    </div>
+  </div>
 
   <footer>
     <p>© 2026 Vietnam Travel & Smart Trip Planner • Portfolio Edition by Nguyen Duc Duy</p>
