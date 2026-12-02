@@ -17,7 +17,7 @@
   "author": "Nguyen Duc Duy",
   "license": "MIT",
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.8.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.51.0"
