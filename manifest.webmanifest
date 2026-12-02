@@ -1,0 +1,19 @@
+{
+  "name": "Vietnam Travel & Smart Budget Planner",
+  "short_name": "VN Travel",
+  "description": "Khám phá 6 vùng di sản Việt Nam, bản đồ lộ trình km, thời tiết thực tế, chia tiền nhóm Splitwise & quản lý ngân sách ngoại tuyến.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f9f6",
+  "theme_color": "#0a5c36",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "assets/img/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

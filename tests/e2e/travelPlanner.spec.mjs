@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Vietnam Travel Discovery & Smart Budget Planner v4.0 — End-to-End QA Suite', () => {
+test.describe('Vietnam Travel Discovery & Smart Budget Planner v4.5 — End-to-End QA Suite', () => {
   test('E2E-01: Region filter, unaccented Vietnamese search & Attraction Modal deep-link handoff', async ({ page }) => {
     const pageErrors = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
@@ -120,18 +120,18 @@ test.describe('Vietnam Travel Discovery & Smart Budget Planner v4.0 — End-to-E
     await expect(page.locator('body')).toHaveClass(/dark-mode/);
   });
 
-  test('E2E-05: Interactive QA & BA Engineering Hub runs 18/18 live browser assertions', async ({ page }) => {
+  test('E2E-05: Interactive QA & BA Engineering Hub runs 22/22 live browser assertions', async ({ page }) => {
     await page.goto('/qa-report.html');
-    await expect(page.locator('#live-pass-summary')).toHaveText('18 / 18 PASS');
+    await expect(page.locator('#live-pass-summary')).toHaveText('22 / 22 PASS');
     await expect(page.locator('#live-pass-rate')).toHaveText('100%');
-    await expect(page.locator('#live-qa-tbody tr')).toHaveCount(18);
+    await expect(page.locator('#live-qa-tbody tr')).toHaveCount(22);
 
     await page.locator('#qa-filter-chips button[data-qafilter="Security"]').click();
     await expect(page.locator('#live-qa-tbody tr')).toHaveCount(3);
 
     await page.locator('#qa-filter-chips button[data-qafilter="all"]').click();
     await page.locator('#btn-run-live-tests').click();
-    await expect(page.locator('#live-pass-summary')).toHaveText('18 / 18 PASS');
+    await expect(page.locator('#live-pass-summary')).toHaveText('22 / 22 PASS');
   });
 
   test('E2E-06: Day-by-Day Timeline grouping view & Cross-Destination Breadcrumb navigation', async ({ page }) => {
@@ -241,5 +241,66 @@ test.describe('Vietnam Travel Discovery & Smart Budget Planner v4.0 — End-to-E
     await expect(page2.locator('#plan-list')).toContainText('Mì Quảng ếch');
     await expect(page2.locator('#budget-cap-input')).toHaveValue('6500000');
     await expect(page2.locator('#split-members-input')).toHaveValue('3');
+  });
+
+  test('E2E-11: Multi-Currency VND->USD, Splitwise Debt Settlement, Zalo Copy & Dark Mode Chart Sync', async ({ page, context }) => {
+    const pageErrors = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
+
+    await page.goto('/planner.html');
+
+    // Switch currency VND -> USD
+    await page.locator('#currency-select').selectOption('USD');
+    await expect(page.locator('#kpi-total-budget')).toContainText('$');
+    await expect(page.locator('#split-per-person')).toContainText('$');
+
+    // Configure group roster & add an expense paid by Minh to verify Splitwise debt settlement
+    await page.locator('#split-members-input').fill('3');
+    await page.locator('#member-names-input').fill('Duy, Minh, Lan');
+    await expect(page.locator('#plan-paid-by option')).toHaveCount(3);
+
+    await page.locator('#title').fill('Đặt phòng Sunset Sanato Phú Quốc');
+    await page.locator('#plan-destination').selectOption('phuquoc');
+    await page.locator('#plan-category').selectOption('stay');
+    await page.locator('#deadline').fill('2028-07-12T14:00');
+    await page.locator('#estimated-cost').fill('2540000');
+    await page.locator('#plan-paid-by').selectOption('Minh');
+    await page.locator('#btn-submit-plan').click();
+
+    await expect(page.locator('#settlement-summary')).toContainText('Bảng Bù Trừ Công Nợ Cuối Chuyến');
+    await expect(page.locator('#settlement-summary .settlement-pill').first()).toContainText('Lan →');
+
+    // Copy itinerary for Zalo / Messenger
+    await page.locator('#btn-copy-zalo').click();
+    await expect(page.locator('#toast-banner')).toContainText(/Zalo|tóm tắt/);
+
+    // Toggle Dark Mode and verify clean chart theme synchronization without JS error
+    await page.locator('.theme-toggle-btn').click();
+    await expect(page.locator('body')).toHaveClass(/dark-mode/);
+    await expect(page.locator('.theme-toggle-btn i')).toHaveClass(/fa-sun/);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('E2E-12: Mobile Responsive 390px zero horizontal overflow & valid PWA Web Manifest', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+
+    for (const route of ['/index.html', '/planner.html', '/qa-report.html']) {
+      await page.goto(route);
+      const metrics = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      }));
+      expect(
+        metrics.scrollWidth,
+        `Horizontal overflow detected on mobile 390px at ${route}`
+      ).toBeLessThanOrEqual(metrics.clientWidth + 2);
+    }
+
+    const resp = await page.request.get('/manifest.webmanifest');
+    expect(resp.status()).toBe(200);
+    const manifest = await resp.json();
+    expect(manifest.display).toBe('standalone');
+    expect(manifest.icons.length).toBeGreaterThan(0);
   });
 });

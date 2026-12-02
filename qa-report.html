@@ -166,6 +166,9 @@
       background: rgba(148, 163, 184, 0.18);
     }
   </style>
+  <meta name="theme-color" content="#0a5c36">
+  <link rel="icon" type="image/svg+xml" href="assets/img/app-icon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
 </head>
 
 <body>
@@ -187,11 +190,11 @@
     </div>
     <h1>Trung Tâm Kiểm Định Chất Lượng (QA) & Phân Tích Nghiệp Vụ (BA)</h1>
     <p>
-      Trang kỹ thuật tương tác trực tiếp minh chứng quy trình <strong>Kiểm thử Chức năng, Địa lý, Bảo mật & Hiệu năng (ISTQB / Playwright E2E)</strong> và <strong>Phân tích Nghiệp vụ (Business Analysis)</strong> áp dụng cho hệ thống <em>Vietnam Travel Discovery & Smart Trip/Budget Planner v4.0</em>.
+      Trang kỹ thuật tương tác trực tiếp minh chứng quy trình <strong>Kiểm thử Chức năng, Tài chính Nhóm, Mobile, Bảo mật & PWA (ISTQB / Playwright E2E)</strong> và <strong>Phân tích Nghiệp vụ (Business Analysis)</strong> áp dụng cho hệ thống <em>Vietnam Travel Discovery & Smart Trip/Budget Planner v4.5</em>.
     </p>
     <div style="display: flex; gap: 0.85rem; justify-content: center; flex-wrap: wrap;">
       <button type="button" id="btn-run-live-tests" class="btn-primary" style="background: linear-gradient(135deg, #10b981, #059669);">
-        <i class="fas fa-play"></i> &nbsp;Chạy Trực Tiếp 18 Ca Kiểm Thử Trên Trình Duyệt
+        <i class="fas fa-play"></i> &nbsp;Chạy Trực Tiếp 22 Ca Kiểm Thử Trên Trình Duyệt
       </button>
       <a href="planner.html" class="btn-primary" style="background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.4);">
         Mở Bảng Smart Planner &nbsp;<i class="fas fa-external-link-alt"></i>
@@ -206,14 +209,14 @@
         <div>
           <h2 style="font-size: 1.45rem;"><i class="fas fa-bolt" style="color: #10b981;"></i> 1. Live Browser QA Assertion Runner (Thực thi trực tiếp <code>planner-core.mjs</code>)</h2>
           <p style="color: var(--text-muted); font-size: 0.93rem; margin-top: 4px;">
-            Nạp trực tiếp module nghiệp vụ thật của ứng dụng và kiểm chứng 18 kịch bản BVA, EP, Decision Table, Chia tiền nhóm, Haversine, Share URL & Bảo mật XSS/CSV ngay trên trình duyệt.
+            Nạp trực tiếp module nghiệp vụ thật của ứng dụng và kiểm chứng 22 kịch bản BVA, EP, Decision Table, Bù trừ nợ Splitwise, Đa tiền tệ, Haversine, Share URL & Bảo mật XSS/CSV ngay trên trình duyệt.
           </p>
         </div>
         <div class="region-chips" id="qa-filter-chips">
-          <button type="button" class="chip-btn active" data-qafilter="all">Tất cả (18)</button>
-          <button type="button" class="chip-btn" data-qafilter="BVA">BVA Biên (5)</button>
-          <button type="button" class="chip-btn" data-qafilter="EP">EP Phân vùng (6)</button>
-          <button type="button" class="chip-btn" data-qafilter="DT/State">Decision & State (4)</button>
+          <button type="button" class="chip-btn active" data-qafilter="all">Tất cả (22)</button>
+          <button type="button" class="chip-btn" data-qafilter="BVA">BVA Biên (6)</button>
+          <button type="button" class="chip-btn" data-qafilter="EP">EP Phân vùng (8)</button>
+          <button type="button" class="chip-btn" data-qafilter="DT/State">Decision & State (5)</button>
           <button type="button" class="chip-btn" data-qafilter="Security">Security XSS/CSV/JSON (3)</button>
         </div>
       </div>
@@ -221,7 +224,7 @@
       <div class="qa-scoreboard">
         <div class="qa-score-box">
           <div class="kpi-label">Kết quả thực thi</div>
-          <div class="qa-score-num" id="live-pass-summary">0 / 18 PASS</div>
+          <div class="qa-score-num" id="live-pass-summary">0 / 22 PASS</div>
         </div>
         <div class="qa-score-box">
           <div class="kpi-label">Tỷ lệ đạt (Pass Rate)</div>
@@ -233,7 +236,7 @@
         </div>
         <div class="qa-score-box">
           <div class="kpi-label">Phạm vi bao phủ quy tắc</div>
-          <div class="qa-score-num">BR-01 &rarr; BR-16</div>
+          <div class="qa-score-num">BR-01 &rarr; BR-19</div>
         </div>
       </div>
 
@@ -432,6 +435,9 @@
       encodeShareableTrip,
       decodeShareableTrip,
       recommendDestinations,
+      formatMoney,
+      computeDebtSettlements,
+      formatItineraryShareText,
     } from './assets/js/planner-core.mjs';
 
     const FIXED_NOW = new Date('2026-06-01T08:00:00Z');
@@ -673,6 +679,57 @@
           const recs = recommendDestinations({ maxBudgetVnd: 2_500_000, days: 3, style: 'mountain' });
           const ok = decoded.valid && decoded.items[0].title === demo[0].title && decoded.memberCount === 4 && recs.length >= 2;
           return { ok, actual: `URL token ${token.length} chars (Round-trip OK) | ${recs.length} điểm núi ≤2.5M` };
+        },
+      },
+      {
+        id: 'BVA-06',
+        group: 'BVA',
+        rule: 'BR-18',
+        desc: 'Phân bổ làm tròn dư 1 VNĐ công bằng (1.000.000đ ÷ 3) giữ nguyên tổng net bằng 0',
+        run: () => {
+          const res = computeDebtSettlements([{ title: 'Ve', estimatedCost: 1_000_000, paidBy: 'Duy' }], 3, 'Duy, Minh, Lan');
+          const sumNet = res.balances.reduce((acc, b) => acc + b.netVnd, 0);
+          const sumShares = res.balances.reduce((acc, b) => acc + b.fairShareVnd, 0);
+          const ok = sumNet === 0 && sumShares === 1_000_000 && res.transfers.length === 2;
+          return { ok, actual: `sum(net)=${sumNet}đ | transfers: ${res.transfers.map((t) => `${t.from}→${t.to} ${t.amountVnd.toLocaleString('vi-VN')}đ`).join(', ')}` };
+        },
+      },
+      {
+        id: 'DT-02',
+        group: 'DT/State',
+        rule: 'BR-18',
+        desc: 'Thuật toán Bù trừ Công nợ Nhóm (Splitwise) tối thiểu giao dịch khi nhiều người cùng ứng trả',
+        run: () => {
+          const res = computeDebtSettlements([
+            { title: 'KS', estimatedCost: 2_400_000, paidBy: 'Duy' },
+            { title: 'Ăn tối', estimatedCost: 600_000, paidBy: 'Minh' },
+          ], 3, 'Duy, Minh, Lan');
+          const ok = res.transfers.length === 2 && res.transfers[0].to === 'Duy' && res.transfers.every((t) => t.amountVnd > 0);
+          return { ok, actual: res.transfers.map((t) => `${t.from}→${t.to}:${t.amountVnd.toLocaleString('vi-VN')}đ`).join(' | ') };
+        },
+      },
+      {
+        id: 'EP-07',
+        group: 'EP',
+        rule: 'BR-17',
+        desc: 'Quy đổi đa tiền tệ (VNĐ ↔ USD, EUR, JPY, KRW) & fallback VND cho mã tiền không hợp lệ',
+        run: () => {
+          const usd = formatMoney(2_540_000, 'USD');
+          const jpy = formatMoney(1_680_000, 'JPY');
+          const bad = formatMoney(500_000, 'UNKNOWN');
+          const ok = usd === '$100.00' && jpy === '¥10,000' && bad === '500.000đ';
+          return { ok, actual: `2.54M=${usd} | 1.68M=${jpy} | unknown→${bad}` };
+        },
+      },
+      {
+        id: 'EP-08',
+        group: 'EP',
+        rule: 'BR-19',
+        desc: 'Xuất tóm tắt lịch trình chuẩn gửi Zalo/Messenger kèm chi phí quy đổi đầu người',
+        run: () => {
+          const msg = formatItineraryShareText(getDefaultDemoPlans(2027), { memberCount: 2, contingencyPct: 10, currency: 'VND' });
+          const ok = msg.includes('LỊCH TRÌNH DU LỊCH') && msg.includes('Chia 2 người') && msg.includes('Ngày 1');
+          return { ok, actual: `Generated ${msg.split('\n').length} lines (${msg.length} chars) Zalo format` };
         },
       },
     ];

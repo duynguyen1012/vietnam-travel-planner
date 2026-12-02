@@ -1,7 +1,7 @@
 {
   "name": "vietnam-travel-planner",
-  "version": "4.0.0",
-  "description": "Commercial-Grade Vietnam Travel Platform — Interactive Leaflet Map, Open-Meteo Live Weather, Full CRUD, Splitwise Group Costing, Smart Packing, Share URL, Live QA Hub & 10 Playwright E2E CI.",
+  "version": "4.5.0",
+  "description": "Commercial-Grade Vietnam Travel PWA — Interactive Leaflet Map, Open-Meteo Live Weather, Splitwise Debt Settlement, Multi-Currency (VND/USD/EUR/JPY/KRW), Zalo Export, Offline SW, 22-Case Live QA Hub & 12 Playwright E2E CI.",
   "type": "module",
   "scripts": {
     "start": "node scripts/serve.mjs",

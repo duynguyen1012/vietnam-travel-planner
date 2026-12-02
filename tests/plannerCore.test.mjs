@@ -26,6 +26,12 @@ import {
   interpretWeatherCode,
   CURATED_TEMPLATES_META,
   getCuratedTemplatePlans,
+  CURRENCY_CONFIG,
+  convertVndToCurrency,
+  formatMoney,
+  parseMemberRoster,
+  computeDebtSettlements,
+  formatItineraryShareText,
 } from '../assets/js/planner-core.mjs';
 
 const FIXED_NOW = new Date('2026-06-01T08:00:00Z');
@@ -374,4 +380,81 @@ test('TC-TRV-20: recommendDestinations, interpretWeatherCode & all curated templ
     assert.ok(tpl.budgetCapVnd >= 4_900_000);
     assert.equal(tpl.plans.length, 5);
   }
+});
+
+test('TC-TRV-21: CURRENCY_CONFIG, convertVndToCurrency & formatMoney convert and format VND/USD/EUR/JPY/KRW safely', () => {
+  assert.ok(CURRENCY_CONFIG.USD.vndPerUnit > 20_000);
+  assert.equal(convertVndToCurrency(2_540_000, 'USD'), 100);
+  assert.equal(convertVndToCurrency(2_720_000, 'eur'), 100);
+  assert.equal(convertVndToCurrency(250_000, 'UNKNOWN'), 250_000);
+  assert.equal(convertVndToCurrency('invalid', 'USD'), 0);
+
+  assert.equal(formatMoney(1_500_000, 'VND'), '1.500.000đ');
+  assert.equal(formatMoney(2_540_000, 'USD'), '$100.00');
+  assert.equal(formatMoney(2_720_000, 'EUR'), '€100.00');
+  assert.equal(formatMoney(1_680_000, 'JPY'), '¥10,000');
+  assert.equal(formatMoney(185_000, 'KRW'), '₩10,000');
+  assert.equal(formatMoney(null, 'USD'), '$0.00');
+});
+
+test('TC-TRV-22: parseMemberRoster deduplicates names & computeDebtSettlements distributes odd VND remainder with zero net sum', () => {
+  assert.deepEqual(parseMemberRoster(0, ''), ['Thành viên 1']);
+  assert.deepEqual(parseMemberRoster(4, 'Duy, Duy, Lan'), ['Duy', 'Duy (2)', 'Lan', 'Thành viên 4']);
+
+  const res = computeDebtSettlements(
+    [{ estimatedCost: 100_000, paidBy: 'Duy' }],
+    3,
+    'Duy, Minh, Lan'
+  );
+  assert.equal(res.totalVnd, 100_000);
+  assert.equal(res.balances[0].fairShareVnd, 33_334);
+  assert.equal(res.balances[1].fairShareVnd, 33_333);
+  assert.equal(res.balances[2].fairShareVnd, 33_333);
+
+  const netSum = res.balances.reduce((acc, b) => acc + b.netVnd, 0);
+  assert.equal(netSum, 0);
+  assert.deepEqual(res.transfers, [
+    { from: 'Minh', to: 'Duy', amountVnd: 33_333 },
+    { from: 'Lan', to: 'Duy', amountVnd: 33_333 },
+  ]);
+});
+
+test('TC-TRV-23: computeDebtSettlements greedy settlement minimizes transfers across multiple payers and handles edge inputs', () => {
+  const emptyRes = computeDebtSettlements(null, 2, 'An, Bình');
+  assert.equal(emptyRes.totalVnd, 0);
+  assert.deepEqual(emptyRes.transfers, []);
+
+  const solo = computeDebtSettlements([{ estimatedCost: 500_000, paidBy: 'An' }], 1, 'An');
+  assert.deepEqual(solo.transfers, []);
+
+  const multi = computeDebtSettlements(
+    [
+      { estimatedCost: 900_000, paidBy: 'An' },
+      { estimatedCost: 300_000, paidBy: 'Bình' },
+      { estimatedCost: 0, paidBy: 'Người ngoài' },
+    ],
+    3,
+    'An, Bình, Chi'
+  );
+  assert.equal(multi.totalVnd, 1_200_000);
+  assert.deepEqual(multi.transfers, [
+    { from: 'Chi', to: 'An', amountVnd: 400_000 },
+    { from: 'Bình', to: 'An', amountVnd: 100_000 },
+  ]);
+});
+
+test('TC-TRV-24: formatItineraryShareText outputs clean Zalo/Messenger group summary in selected currency', () => {
+  assert.match(formatItineraryShareText([]), /chưa có hoạt động/);
+  assert.match(formatItineraryShareText(null), /chưa có hoạt động/);
+
+  const demo = getDefaultDemoPlans(2027);
+  const text = formatItineraryShareText(demo, {
+    memberCount: 3,
+    contingencyPct: 10,
+    currency: 'USD',
+  });
+  assert.match(text, /LỊCH TRÌNH DU LỊCH VIỆT NAM \(5 hoạt động\)/);
+  assert.match(text, /Chia 3 người \(\+10% dự phòng\): \$/);
+  assert.match(text, /✅/);
+  assert.match(text, /⏳/);
 });

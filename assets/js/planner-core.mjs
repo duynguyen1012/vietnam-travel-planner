@@ -95,6 +95,7 @@ export function validatePlanInput(raw, { allowPastDate = false, now = new Date()
 
   const description = String(raw?.description ?? '').trim().slice(0, 500);
   const status = raw?.status === 'done' ? 'done' : 'pending';
+  const paidBy = String(raw?.paidBy ?? '').trim().slice(0, 40) || 'Thành viên 1';
 
   return {
     valid: true,
@@ -108,6 +109,7 @@ export function validatePlanInput(raw, { allowPastDate = false, now = new Date()
       estimatedCost: Math.round(parsedCost),
       description,
       status,
+      paidBy,
     },
   };
 }
@@ -951,4 +953,165 @@ export function getCuratedTemplatePlans(templateKey, anchorYear = new Date().get
     budgetCapVnd: 10_000_000,
     plans: getDefaultDemoPlans(anchorYear),
   };
+}
+
+// ============================================================================
+// v4.5 COMMERCIAL EXPANSION (Multi-Currency, Splitwise Debt Settlement,
+// Zalo/Messenger Share Text Formatter)
+// ============================================================================
+
+export const CURRENCY_CONFIG = {
+  VND: { code: 'VND', vndPerUnit: 1, symbol: 'đ', decimals: 0 },
+  USD: { code: 'USD', vndPerUnit: 25_400, symbol: '$', decimals: 2 },
+  EUR: { code: 'EUR', vndPerUnit: 27_200, symbol: '€', decimals: 2 },
+  JPY: { code: 'JPY', vndPerUnit: 168, symbol: '¥', decimals: 0 },
+  KRW: { code: 'KRW', vndPerUnit: 18.5, symbol: '₩', decimals: 0 },
+};
+
+/**
+ * BR-17: Converts base VNĐ amounts to traveler display currencies with zero-fallback safety.
+ */
+export function convertVndToCurrency(amountVnd, currencyCode = 'VND') {
+  const safeVnd = Number(amountVnd) || 0;
+  const cfg = CURRENCY_CONFIG[String(currencyCode).toUpperCase()] || CURRENCY_CONFIG.VND;
+  const raw = safeVnd / cfg.vndPerUnit;
+  const factor = 10 ** cfg.decimals;
+  return Math.round(raw * factor) / factor;
+}
+
+export function formatMoney(amountVnd, currencyCode = 'VND') {
+  const cfg = CURRENCY_CONFIG[String(currencyCode).toUpperCase()] || CURRENCY_CONFIG.VND;
+  const converted = convertVndToCurrency(amountVnd, cfg.code);
+  if (cfg.code === 'VND') {
+    return `${new Intl.NumberFormat('vi-VN').format(Math.round(converted))}đ`;
+  }
+  const formatted = new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: cfg.decimals,
+    maximumFractionDigits: cfg.decimals,
+  }).format(converted);
+  return `${cfg.symbol}${formatted}`;
+}
+
+/**
+ * BR-18: Splitwise-Style Greedy Cash-Flow Debt Settlement Engine.
+ * Tracks who paid for each item (`paidBy`), distributes integer VNĐ remainder fairly,
+ * and returns minimal transfers `{ from, to, amountVnd }` so net sum === 0.
+ */
+export function parseMemberRoster(memberCount = 1, customNamesText = '') {
+  const count = Math.min(50, Math.max(1, Math.round(Number(memberCount) || 1)));
+  const rawNames = String(customNamesText || '')
+    .split(',')
+    .map((s) => s.trim().slice(0, 40))
+    .filter(Boolean);
+
+  const roster = [];
+  const seen = new Set();
+  for (let i = 0; i < count; i += 1) {
+    let label = rawNames[i] || `Thành viên ${i + 1}`;
+    if (seen.has(label)) label = `${label} (${i + 1})`;
+    seen.add(label);
+    roster.push(label);
+  }
+  return roster;
+}
+
+export function computeDebtSettlements(plans, memberCount = 1, customNamesText = '') {
+  const safePlans = Array.isArray(plans) ? plans : [];
+  const roster = parseMemberRoster(memberCount, customNamesText);
+  const rosterSet = new Set(roster);
+
+  const paidByMap = new Map();
+  for (const name of roster) paidByMap.set(name, 0);
+
+  let totalVnd = 0;
+  for (const p of safePlans) {
+    const cost = Math.max(0, Math.round(Number(p?.estimatedCost) || 0));
+    totalVnd += cost;
+    const rawPayer = String(p?.paidBy || '').trim();
+    const payer = rawPayer && rosterSet.has(rawPayer) ? rawPayer : roster[0];
+    paidByMap.set(payer, (paidByMap.get(payer) || 0) + cost);
+  }
+
+  const n = roster.length;
+  const baseShare = Math.floor(totalVnd / n);
+  const remainder = totalVnd - baseShare * n;
+
+  const balances = roster.map((name, idx) => {
+    const fairShareVnd = baseShare + (idx < remainder ? 1 : 0);
+    const paidVnd = paidByMap.get(name) || 0;
+    return {
+      member: name,
+      paidVnd,
+      fairShareVnd,
+      netVnd: paidVnd - fairShareVnd,
+    };
+  });
+
+  const creditors = balances.filter((b) => b.netVnd > 0).map((b) => ({ ...b })).sort((a, b) => b.netVnd - a.netVnd);
+  const debtors = balances
+    .filter((b) => b.netVnd < 0)
+    .map((b) => ({ member: b.member, oweVnd: -b.netVnd }))
+    .sort((a, b) => b.oweVnd - a.oweVnd);
+
+  const transfers = [];
+  let ci = 0;
+  let di = 0;
+  while (ci < creditors.length && di < debtors.length) {
+    const cr = creditors[ci];
+    const db = debtors[di];
+    const settleVnd = Math.min(cr.netVnd, db.oweVnd);
+    if (settleVnd > 0) {
+      transfers.push({ from: db.member, to: cr.member, amountVnd: settleVnd });
+    }
+    cr.netVnd -= settleVnd;
+    db.oweVnd -= settleVnd;
+    if (cr.netVnd === 0) ci += 1;
+    if (db.oweVnd === 0) di += 1;
+  }
+
+  return {
+    totalVnd,
+    memberCount: n,
+    roster,
+    balances,
+    transfers,
+  };
+}
+
+/**
+ * BR-19: Formats a clean emoji-structured Zalo / Messenger group chat itinerary summary.
+ */
+export function formatItineraryShareText(plans, { memberCount = 1, contingencyPct = 0, currency = 'VND' } = {}) {
+  const safePlans = Array.isArray(plans) ? plans : [];
+  if (safePlans.length === 0) {
+    return '✈️ Lịch trình Vietnam Travel hiện chưa có hoạt động nào.';
+  }
+
+  const kpi = computePlannerKpis(safePlans);
+  const split = computeGroupBudgetSplit(kpi.totalBudgetVnd, memberCount, contingencyPct);
+  const groups = groupPlansByDay(safePlans);
+
+  const lines = [
+    `✈️ LỊCH TRÌNH DU LỊCH VIỆT NAM (${safePlans.length} hoạt động)`,
+    `💰 Tổng dự kiến: ${formatMoney(kpi.totalBudgetVnd, currency)}`,
+  ];
+
+  if (split.memberCount > 1) {
+    lines.push(
+      `👥 Chia ${split.memberCount} người (+${split.contingencyPct}% dự phòng): ${formatMoney(split.perPersonVnd, currency)} / người`
+    );
+  }
+
+  for (const grp of groups) {
+    lines.push('');
+    lines.push(`📅 Ngày ${grp.dayNumber} (${grp.dateKey}) — ${formatMoney(grp.dayTotalVnd, currency)}:`);
+    for (const item of grp.items) {
+      const timePart = String(item.deadline || '').slice(11, 16) || '--:--';
+      const destName = DESTINATION_LABELS[item.destination] || 'Việt Nam';
+      const mark = item.status === 'done' ? '✅' : '⏳';
+      lines.push(`  ${mark} ${timePart} | ${item.title} (${destName}) — ${formatMoney(item.estimatedCost, currency)}`);
+    }
+  }
+
+  return lines.join('\n');
 }

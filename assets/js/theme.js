@@ -1,4 +1,9 @@
 document.addEventListener('DOMContentLoaded', () => {
+  // 0. Register Offline-First PWA Service Worker when served over HTTP(S)
+  if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+
   // 1. GPU-Accelerated Top Reading / Scroll Progress Bar
   const progressBar = document.createElement('div');
   progressBar.id = 'scroll-progress-bar';
@@ -46,7 +51,7 @@ document.addEventListener('DOMContentLoaded', () => {
   );
   onScrollFrame();
 
-  // 3. Persistent Dark / Light Theme Toggle
+  // 3. Persistent Dark / Light Theme Toggle + Broadcast to Charts & Widgets
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'theme-toggle-btn';
@@ -66,5 +71,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const isDark = document.body.classList.contains('dark-mode');
     btn.innerHTML = isDark ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>';
     localStorage.setItem('theme', isDark ? 'dark' : 'light');
+    window.dispatchEvent(new CustomEvent('themechange', { detail: { theme: isDark ? 'dark' : 'light' } }));
   });
 });

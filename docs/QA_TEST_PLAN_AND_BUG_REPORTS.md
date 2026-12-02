@@ -35,7 +35,7 @@ flowchart TB
 
 - **Entry Criteria:** Source code syntax valid; static server reachable on `http://127.0.0.1:4173`; deterministic `FIXED_NOW` clock injected for date boundary tests.
 - **Exit Criteria (Definition of Done):**
-  - `100%` pass rate across all **20 Node unit/static tests** (`100%` line & function coverage on `planner-core.mjs`, `>=90%` CI gate) and **10 Playwright Chromium E2E specs** (`30` automated checks + `18/18` live browser assertions on `qa-report.html`).
+  - `100%` pass rate across all **24 Node unit/static tests** (`~99%` line & `100%` function coverage on `planner-core.mjs`, `>=90%` CI gate) and **12 Playwright Chromium E2E specs** (incl. Mobile `390×844` zero-overflow & Dark Mode Chart.js verification, plus `22/22` live browser assertions on `qa-report.html`).
   - `0` uncaught `pageerror` exceptions during Chart.js re-renders and modal transitions.
   - `0` open `Critical` (`P0`) or `High` (`P1`) defects.
 

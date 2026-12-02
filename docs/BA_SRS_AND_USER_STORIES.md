@@ -115,6 +115,9 @@ sequenceDiagram
 | **BR-14** | Context-aware Smart Packing Checklist auto-adapting to active beach, mountain & heritage stops | `US-07` | `generateSmartPackingList()` | `TC-TRV-18`, `E2E-08` |
 | **BR-15** | Zero-backend UTF-8 Base64URL collaborative share token (`?share=<token>`) with schema validation | `US-06` | `encodeShareableTrip()`, `decodeShareableTrip()` | `TC-TRV-19`, `E2E-10` |
 | **BR-16** | Live Open-Meteo weather code interpretation + budget/day/style Trip Recommender scoring | `US-01` | `interpretWeatherCode()`, `recommendDestinations()` | `TC-TRV-20`, `E2E-09` |
+| **BR-17** | Multi-currency live conversion (`VND`, `USD`, `EUR`, `JPY`, `KRW`) with unknown-code fallback to `VND` | `US-04` | `convertVndToCurrency()`, `formatMoney()` | `TC-TRV-21`, `E2E-11` |
+| **BR-18** | Greedy Splitwise debt settlement balancing uneven integer VNĐ cents (`sum(netVnd) === 0`) | `US-04` | `parseMemberRoster()`, `computeDebtSettlements()` | `TC-TRV-22`, `TC-TRV-23`, `E2E-11` |
+| **BR-19** | Emoji-formatted Zalo/Messenger itinerary export with daily subtotals & Offline PWA (`manifest` + `sw.js`) | `US-06` | `formatItineraryShareText()`, `sw.js` | `TC-TRV-24`, `E2E-12` |
 
 ---
 

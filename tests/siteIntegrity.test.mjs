@@ -41,7 +41,7 @@ const FORBIDDEN_CORRUPTED_STRINGS = [
   'Trắc Phẳng',
 ];
 
-test('TC-TRV-08: All 11 HTML pages exist, declare UTF-8 + responsive viewport + title, and avoid blocking alert()', () => {
+test('TC-TRV-08: All 11 HTML pages exist, declare UTF-8 + responsive viewport + PWA manifest + title, and avoid blocking alert()', () => {
   for (const page of ALL_HTML_PAGES) {
     const fullPath = path.join(ROOT, page);
     assert.ok(fs.existsSync(fullPath), `Missing expected HTML page: ${page}`);
@@ -49,6 +49,8 @@ test('TC-TRV-08: All 11 HTML pages exist, declare UTF-8 + responsive viewport + 
 
     assert.match(html, /charset=["']?utf-8["']?/i, `${page} missing UTF-8 charset`);
     assert.match(html, /name=["']viewport["']/i, `${page} missing responsive viewport meta`);
+    assert.match(html, /rel=["']manifest["']/i, `${page} missing PWA manifest link`);
+    assert.match(html, /name=["']theme-color["']/i, `${page} missing theme-color meta`);
     assert.match(html, /<title>\s*[^<]+\s*<\/title>/i, `${page} missing non-empty <title>`);
     if (page !== 'qa-report.html') {
       assert.ok(!/\balert\s*\(/.test(html), `${page} contains blocking alert() call`);
@@ -113,15 +115,32 @@ test('TC-TRV-10: All 6 destination pages have 6 verified attraction cards, hero 
   }
 });
 
-test('TC-TRV-11: Chart.js morphing/lifecycle guard, zero blocking dialogs, and NFR hero image weight budget (<1.2MB)', () => {
+test('TC-TRV-11: Chart.js lifecycle, PWA manifest/SW, themechange broadcast, zero blocking dialogs & NFR image budget (<1.2MB)', () => {
   const plannerJs = fs.readFileSync(path.join(ROOT, 'assets/js/planner.js'), 'utf8');
   const homeJs = fs.readFileSync(path.join(ROOT, 'assets/js/home.js'), 'utf8');
+  const themeJs = fs.readFileSync(path.join(ROOT, 'assets/js/theme.js'), 'utf8');
   assert.ok(plannerJs.includes('progressChart.destroy()'), 'planner.js must guard detached progressChart');
   assert.ok(plannerJs.includes('budgetChart.destroy()'), 'planner.js must guard detached budgetChart');
   assert.ok(plannerJs.includes('progressChart.update()'), 'planner.js should morph progressChart smoothly in-place');
   assert.ok(!plannerJs.includes('data: [2, 5]'), 'planner.js must not hardcode static [2, 5] chart data');
   assert.ok(!/\b(?:alert|confirm)\s*\(/.test(plannerJs), 'planner.js must not use blocking alert() or confirm()');
   assert.ok(!/\b(?:alert|confirm)\s*\(/.test(homeJs), 'home.js must not use blocking alert() or confirm()');
+  assert.ok(!/\b(?:alert|confirm)\s*\(/.test(themeJs), 'theme.js must not use blocking alert() or confirm()');
+  assert.ok(themeJs.includes("register('sw.js')"), 'theme.js must register sw.js service worker');
+  assert.ok(themeJs.includes("'themechange'"), 'theme.js must dispatch themechange event');
+
+  const manifestPath = path.join(ROOT, 'manifest.webmanifest');
+  const swPath = path.join(ROOT, 'sw.js');
+  const iconPath = path.join(ROOT, 'assets/img/app-icon.svg');
+  assert.ok(fs.existsSync(manifestPath), 'Missing PWA manifest.webmanifest');
+  assert.ok(fs.existsSync(swPath), 'Missing offline Service Worker sw.js');
+  assert.ok(fs.existsSync(iconPath), 'Missing SVG PWA icon assets/img/app-icon.svg');
+
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  assert.equal(manifest.display, 'standalone');
+  assert.ok(Array.isArray(manifest.icons) && manifest.icons.length > 0, 'manifest must declare icons');
+  const swContent = fs.readFileSync(swPath, 'utf8');
+  assert.ok(swContent.includes('./planner.html') && swContent.includes('./qa-report.html'), 'sw.js must precache planner & qa-report');
 
   const imgDir = path.join(ROOT, 'assets/img');
   for (const imgFile of fs.readdirSync(imgDir)) {

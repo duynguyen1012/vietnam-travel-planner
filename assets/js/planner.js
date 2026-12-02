@@ -2,6 +2,7 @@ import {
   DESTINATION_LABELS,
   CATEGORY_LABELS,
   PRIORITY_LABELS,
+  CURRENCY_CONFIG,
   escapeHtml,
   validatePlanInput,
   filterAndSortPlans,
@@ -20,6 +21,10 @@ import {
   decodeShareableTrip,
   CURATED_TEMPLATES_META,
   getCuratedTemplatePlans,
+  formatMoney,
+  parseMemberRoster,
+  computeDebtSettlements,
+  formatItineraryShareText,
 } from './planner-core.mjs';
 
 const STORAGE_KEY = 'travelPlans';
@@ -27,8 +32,10 @@ const SEEDED_FLAG_KEY = 'travelPlansDemoSeeded_v2';
 const BUDGET_CAP_KEY = 'travelBudgetCapVnd';
 const VIEW_MODE_KEY = 'travelPlannerViewMode';
 const MEMBERS_KEY = 'travelSplitMembers';
+const MEMBER_NAMES_KEY = 'travelSplitMemberNames';
 const BUFFER_PCT_KEY = 'travelSplitBufferPct';
 const PACKED_IDS_KEY = 'travelPackedIds';
+const CURRENCY_KEY = 'travelDisplayCurrency';
 const DEFAULT_BUDGET_CAP_VND = 10_000_000;
 
 let progressChart = null;
@@ -48,6 +55,7 @@ function loadInitialPlans() {
           destination: p.destination || 'other',
           category: p.category || 'sightseeing',
           estimatedCost: Number(p.estimatedCost ?? p.cost ?? 0) || 0,
+          paidBy: p.paidBy || 'Thành viên 1',
           ...p,
         }));
       }
@@ -78,7 +86,9 @@ const filterStatus = document.getElementById('filter-status');
 const filterDestination = document.getElementById('filter-destination');
 const sortBySelect = document.getElementById('sort-by');
 const searchInput = document.getElementById('search-keyword');
+const currencySelect = document.getElementById('currency-select');
 const btnShareTrip = document.getElementById('btn-share-trip');
+const btnCopyZalo = document.getElementById('btn-copy-zalo');
 const btnClearAll = document.getElementById('btn-clear-all');
 const btnSeedDemo = document.getElementById('btn-seed-demo');
 const btnExportCsv = document.getElementById('btn-export-csv');
@@ -90,14 +100,17 @@ const btnCancelEdit = document.getElementById('btn-cancel-edit');
 const editingIdInput = document.getElementById('editing-id');
 const formHeading = document.getElementById('form-heading');
 const btnSubmitPlan = document.getElementById('btn-submit-plan');
+const paidBySelect = document.getElementById('plan-paid-by');
 const budgetCapInput = document.getElementById('budget-cap-input');
 const budgetCapStatus = document.getElementById('budget-cap-status');
 const budgetCapDetail = document.getElementById('budget-cap-detail');
 const budgetProgressFill = document.getElementById('budget-progress-fill');
 const splitMembersInput = document.getElementById('split-members-input');
 const splitBufferInput = document.getElementById('split-buffer-input');
+const memberNamesInput = document.getElementById('member-names-input');
 const splitPerPersonEl = document.getElementById('split-per-person');
 const splitContingencyDetailEl = document.getElementById('split-contingency-detail');
+const settlementSummaryEl = document.getElementById('settlement-summary');
 const conflictBanner = document.getElementById('conflict-banner');
 const viewListBtn = document.getElementById('view-list-btn');
 const viewTimelineBtn = document.getElementById('view-timeline-btn');
@@ -109,6 +122,10 @@ const routeLegsEl = document.getElementById('route-legs-list');
 const packingContainerEl = document.getElementById('packing-checklist');
 const packingProgressEl = document.getElementById('packing-progress-pill');
 const btnResetPacking = document.getElementById('btn-reset-packing');
+
+const rawCurrency = (localStorage.getItem(CURRENCY_KEY) || 'VND').toUpperCase();
+let activeCurrency = CURRENCY_CONFIG[rawCurrency] ? rawCurrency : 'VND';
+if (currencySelect) currencySelect.value = activeCurrency;
 
 const rawStoredCap = localStorage.getItem(BUDGET_CAP_KEY);
 let budgetCapVnd = rawStoredCap === null || rawStoredCap === '' ? DEFAULT_BUDGET_CAP_VND : Number(rawStoredCap);
@@ -123,9 +140,25 @@ const rawMembers = localStorage.getItem(MEMBERS_KEY);
 let memberCount = rawMembers === null || rawMembers === '' ? 1 : Math.min(50, Math.max(1, Math.round(Number(rawMembers) || 1)));
 if (splitMembersInput) splitMembersInput.value = String(memberCount);
 
+let memberNamesText = localStorage.getItem(MEMBER_NAMES_KEY) || '';
+if (memberNamesInput) memberNamesInput.value = memberNamesText;
+
 const rawBuffer = localStorage.getItem(BUFFER_PCT_KEY);
 let contingencyPct = rawBuffer === null || rawBuffer === '' ? 10 : Math.min(50, Math.max(0, Math.round(Number(rawBuffer) || 0)));
 if (splitBufferInput) splitBufferInput.value = String(contingencyPct);
+
+function syncPayerDropdownOptions() {
+  if (!paidBySelect) return;
+  const previousValue = paidBySelect.value;
+  const roster = parseMemberRoster(memberCount, memberNamesText);
+  paidBySelect.innerHTML = roster
+    .map((name) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`)
+    .join('');
+  if (roster.includes(previousValue)) {
+    paidBySelect.value = previousValue;
+  }
+}
+syncPayerDropdownOptions();
 
 function syncViewToggleButtons() {
   if (!viewListBtn || !viewTimelineBtn) return;
@@ -168,8 +201,8 @@ function performUndo() {
   showToast('↩ Đã hoàn tác khôi phục lịch trình!');
 }
 
-function formatVnd(amount) {
-  return new Intl.NumberFormat('vi-VN').format(Math.round(amount || 0)) + 'đ';
+function fmtMoney(amountVnd) {
+  return formatMoney(amountVnd, activeCurrency);
 }
 
 function formatDate(dateString) {
@@ -210,18 +243,47 @@ function getCurrentFilteredPlans() {
   });
 }
 
-function updateGroupSplitDisplay(baseTotalVnd) {
+function updateGroupSplitAndSettlements(baseTotalVnd) {
   const split = computeGroupBudgetSplit(baseTotalVnd, memberCount, contingencyPct);
   if (splitPerPersonEl) {
-    splitPerPersonEl.textContent = `${formatVnd(split.perPersonVnd)} / người`;
+    splitPerPersonEl.textContent = `${fmtMoney(split.perPersonVnd)} / người`;
   }
   if (splitContingencyDetailEl) {
     splitContingencyDetailEl.textContent =
-      `Tổng kèm +${split.contingencyPct}% dự phòng (${formatVnd(split.contingencyVnd)}): ${formatVnd(split.grandTotalVnd)} ÷ ${split.memberCount} người`;
+      `Tổng kèm +${split.contingencyPct}% dự phòng (${fmtMoney(split.contingencyVnd)}): ${fmtMoney(split.grandTotalVnd)} ÷ ${split.memberCount} người`;
   }
+
+  if (!settlementSummaryEl) return;
+  if (split.memberCount <= 1) {
+    settlementSummaryEl.innerHTML = `<span style="font-size:0.84rem;color:var(--text-muted);"><i class="fas fa-handshake" style="color:var(--accent);"></i> Chế độ đi nhóm: Tăng <strong>Số người đi &ge; 2</strong> &amp; chọn <em>Người chi trả trước</em> cho từng mục để hệ thống tự tính bù trừ công nợ.</span>`;
+    return;
+  }
+
+  const settle = computeDebtSettlements(plans, memberCount, memberNamesText);
+  if (settle.totalVnd === 0) {
+    settlementSummaryEl.innerHTML = `<span style="font-size:0.84rem;color:var(--text-muted);">Chưa có khoản chi phí nào để tất toán nhóm.</span>`;
+    return;
+  }
+
+  const pillsHtml =
+    settle.transfers.length === 0
+      ? `<span class="settlement-pill">✅ Cả nhóm đã chia đều vừa khít — không ai nợ ai!</span>`
+      : settle.transfers
+          .map(
+            (t) =>
+              `<span class="settlement-pill">💸 ${escapeHtml(t.from)} &rarr; ${escapeHtml(t.to)}: <strong>${escapeHtml(fmtMoney(t.amountVnd))}</strong></span>`
+          )
+          .join('');
+
+  settlementSummaryEl.innerHTML = `
+    <div style="font-size:0.85rem;font-weight:700;color:var(--secondary);margin-bottom:4px;">
+      <i class="fas fa-balance-scale" style="color:#0284c7;"></i> Bảng Bù Trừ Công Nợ Cuối Chuyến (Tối thiểu giao dịch):
+    </div>
+    <div>${pillsHtml}</div>
+  `;
 }
 
-// Smooth In-Place Chart.js Morphing + 3-State Budget Cap + Splitwise Calculator
+// Smooth In-Place Chart.js Morphing + Dark Mode Theme Contrast Sync
 function updateStatsAndCharts() {
   const kpi = computePlannerKpis(plans);
 
@@ -229,9 +291,9 @@ function updateStatsAndCharts() {
   document.getElementById('done-count').textContent = String(kpi.doneCount);
   document.getElementById('pending-count').textContent = String(kpi.pendingCount);
   document.getElementById('percent-done').textContent = `${kpi.completionPct}%`;
-  document.getElementById('kpi-total-budget').textContent = formatVnd(kpi.totalBudgetVnd);
-  document.getElementById('kpi-done-budget').textContent = formatVnd(kpi.completedBudgetVnd);
-  document.getElementById('kpi-rem-budget').textContent = formatVnd(kpi.remainingBudgetVnd);
+  document.getElementById('kpi-total-budget').textContent = fmtMoney(kpi.totalBudgetVnd);
+  document.getElementById('kpi-done-budget').textContent = fmtMoney(kpi.completedBudgetVnd);
+  document.getElementById('kpi-rem-budget').textContent = fmtMoney(kpi.remainingBudgetVnd);
 
   const capEval = evaluateBudgetCap(kpi.totalBudgetVnd, budgetCapVnd);
   if (budgetCapStatus && budgetCapDetail && budgetProgressFill) {
@@ -241,17 +303,21 @@ function updateStatsAndCharts() {
     budgetProgressFill.style.width = `${capEval.barWidthPct}%`;
 
     if (capEval.status === 'unconfigured') {
-      budgetCapDetail.textContent = `Tổng dự kiến: ${formatVnd(capEval.totalBudgetVnd)} (Nhập hạn mức > 0đ để bật cảnh báo trần).`;
+      budgetCapDetail.textContent = `Tổng dự kiến: ${fmtMoney(capEval.totalBudgetVnd)} (Nhập hạn mức > 0đ để bật cảnh báo trần).`;
     } else if (capEval.status === 'over_budget') {
-      budgetCapDetail.textContent = `Đã dùng ${capEval.usagePct}% hạn mức (${formatVnd(capEval.totalBudgetVnd)} / ${formatVnd(capEval.budgetCapVnd)}) — Vượt trần +${formatVnd(capEval.overBudgetVnd)}!`;
+      budgetCapDetail.textContent = `Đã dùng ${capEval.usagePct}% hạn mức (${fmtMoney(capEval.totalBudgetVnd)} / ${fmtMoney(capEval.budgetCapVnd)}) — Vượt trần +${fmtMoney(capEval.overBudgetVnd)}!`;
     } else {
-      budgetCapDetail.textContent = `Đã phân bổ ${capEval.usagePct}% hạn mức (${formatVnd(capEval.totalBudgetVnd)} / ${formatVnd(capEval.budgetCapVnd)}) • Dư địa còn: ${formatVnd(capEval.remainingCapVnd)}.`;
+      budgetCapDetail.textContent = `Đã phân bổ ${capEval.usagePct}% hạn mức (${fmtMoney(capEval.totalBudgetVnd)} / ${fmtMoney(capEval.budgetCapVnd)}) • Dư địa còn: ${fmtMoney(capEval.remainingCapVnd)}.`;
     }
   }
 
-  updateGroupSplitDisplay(kpi.totalBudgetVnd);
+  updateGroupSplitAndSettlements(kpi.totalBudgetVnd);
 
   if (typeof Chart === 'undefined') return;
+
+  const isDark = document.body.classList.contains('dark-mode');
+  const tickColor = isDark ? '#cbd5e1' : '#475569';
+  const gridColor = isDark ? 'rgba(148, 163, 184, 0.16)' : 'rgba(148, 163, 184, 0.22)';
 
   const progressCanvas = document.getElementById('myChart');
   if (progressCanvas) {
@@ -267,6 +333,7 @@ function updateStatsAndCharts() {
       progressChart.data.labels = labels;
       progressChart.data.datasets[0].data = chartData;
       progressChart.data.datasets[0].backgroundColor = colors;
+      progressChart.options.plugins.legend.labels.color = tickColor;
       progressChart.update();
     } else {
       progressChart = new Chart(progressCanvas, {
@@ -279,7 +346,7 @@ function updateStatsAndCharts() {
           responsive: true,
           maintainAspectRatio: false,
           animation: { duration: 420 },
-          plugins: { legend: { position: 'right', labels: { boxWidth: 14, padding: 14 } } },
+          plugins: { legend: { position: 'right', labels: { boxWidth: 14, padding: 14, color: tickColor } } },
         },
       });
     }
@@ -296,6 +363,9 @@ function updateStatsAndCharts() {
     }
     if (budgetChart) {
       budgetChart.data.datasets[0].data = barValues;
+      budgetChart.options.scales.x.ticks.color = tickColor;
+      budgetChart.options.scales.y.ticks.color = tickColor;
+      budgetChart.options.scales.y.grid.color = gridColor;
       budgetChart.update();
     } else {
       budgetChart = new Chart(budgetCanvas, {
@@ -317,9 +387,12 @@ function updateStatsAndCharts() {
           animation: { duration: 420 },
           plugins: { legend: { display: false } },
           scales: {
+            x: { ticks: { color: tickColor }, grid: { display: false } },
             y: {
               beginAtZero: true,
+              grid: { color: gridColor },
               ticks: {
+                color: tickColor,
                 callback: (v) => (Number(v) >= 1_000_000 ? `${(Number(v) / 1_000_000).toFixed(1)}M` : `${Number(v) / 1000}k`),
               },
             },
@@ -330,7 +403,6 @@ function updateStatsAndCharts() {
   }
 }
 
-// Render Leaflet Route Map + Leg-by-Leg Haversine Distances (BR-12)
 function updateRouteMapAndLegs() {
   const route = computeItineraryRoute(plans);
   if (routeSummaryEl) {
@@ -342,7 +414,7 @@ function updateRouteMapAndLegs() {
       routeLegsEl.innerHTML = '<em>Chưa có điểm đến trong danh mục địa lý để nối tuyến lộ trình.</em>';
     } else if (route.legs.length === 0) {
       const s = route.stops[0];
-      routeLegsEl.innerHTML = `<strong>Chặng cố định:</strong> ${escapeHtml(s.name)} (${s.activities.length} hoạt động • ${escapeHtml(formatVnd(s.stopBudgetVnd))})`;
+      routeLegsEl.innerHTML = `<strong>Chặng cố định:</strong> ${escapeHtml(s.name)} (${s.activities.length} hoạt động • ${escapeHtml(fmtMoney(s.stopBudgetVnd))})`;
     } else {
       routeLegsEl.innerHTML =
         `<strong>Tuyến thứ tự thời gian:</strong> ` +
@@ -390,24 +462,18 @@ function updateRouteMapAndLegs() {
     const marker = L.marker([stop.lat, stop.lng], { icon }).addTo(routeLayerGroup);
     marker.bindPopup(
       `<strong>Chặng #${stop.stopOrder}: ${escapeHtml(stop.name)}</strong><br/>` +
-        `${stop.activities.length} hoạt động • ${escapeHtml(formatVnd(stop.stopBudgetVnd))}`
+        `${stop.activities.length} hoạt động • ${escapeHtml(fmtMoney(stop.stopBudgetVnd))}`
     );
   });
 
   if (latlngs.length > 1) {
-    L.polyline(latlngs, {
-      color: '#0f766e',
-      weight: 3.5,
-      opacity: 0.85,
-      dashArray: '8, 6',
-    }).addTo(routeLayerGroup);
+    L.polyline(latlngs, { color: '#0f766e', weight: 3.5, opacity: 0.85, dashArray: '8, 6' }).addTo(routeLayerGroup);
     routeMap.fitBounds(latlngs, { padding: [36, 36] });
   } else {
     routeMap.setView(latlngs[0], 9);
   }
 }
 
-// Render Context-Aware Smart Packing Checklist (BR-14)
 function renderSmartPackingChecklist() {
   if (!packingContainerEl) return;
   const items = generateSmartPackingList(plans);
@@ -458,7 +524,8 @@ function createPlanCardElement(plan, conflictSet) {
   const destLabel = DESTINATION_LABELS[plan.destination] || 'Điểm đến khác';
   const catLabel = CATEGORY_LABELS[plan.category] || '📸 Tham quan';
   const prioLabel = PRIORITY_LABELS[plan.priority] || 'Should Go';
-  const costText = plan.estimatedCost > 0 ? formatVnd(plan.estimatedCost) : 'Miễn phí / Chưa tính';
+  const costText = plan.estimatedCost > 0 ? fmtMoney(plan.estimatedCost) : 'Miễn phí / Chưa tính';
+  const payerText = plan.paidBy || 'Thành viên 1';
 
   item.innerHTML = `
     <div class="plan-info" style="flex: 1;">
@@ -472,6 +539,7 @@ function createPlanCardElement(plan, conflictSet) {
         <span class="meta-pill">${escapeHtml(catLabel)}</span>
         <span class="meta-pill"><i class="far fa-clock"></i> ${escapeHtml(formatDate(plan.deadline))}</span>
         <span class="meta-pill"><i class="fas fa-wallet"></i> ${escapeHtml(costText)}</span>
+        ${memberCount > 1 ? `<span class="meta-pill"><i class="fas fa-user-check"></i> Trả: ${escapeHtml(payerText)}</span>` : ''}
       </div>
       ${plan.description ? `<p class="desc" style="color: var(--text-muted); font-size: 0.92rem; margin-top: 4px;">${escapeHtml(plan.description)}</p>` : ''}
     </div>
@@ -524,7 +592,7 @@ function renderListOnly() {
       section.innerHTML = `
         <div class="timeline-day-header">
           <span class="timeline-day-title"><i class="far fa-calendar-check"></i> Ngày ${grp.dayNumber} • ${escapeHtml(formatDayHeaderDate(grp.dateKey))}</span>
-          <span class="timeline-day-meta">${grp.doneCount}/${grp.totalCount} hoàn thành • Tổng ngày: ${escapeHtml(formatVnd(grp.dayTotalVnd))}</span>
+          <span class="timeline-day-meta">${grp.doneCount}/${grp.totalCount} hoàn thành • Tổng ngày: ${escapeHtml(fmtMoney(grp.dayTotalVnd))}</span>
         </div>
       `;
       for (const plan of grp.items) {
@@ -554,6 +622,7 @@ function resetEditMode() {
   btnSubmitPlan.textContent = 'Thêm vào lịch trình';
   btnCancelEdit.style.display = 'none';
   planForm.reset();
+  syncPayerDropdownOptions();
   setDefaultTomorrowDatetime();
 }
 
@@ -587,7 +656,6 @@ function applyTemplateByKey(templateKey, announce = true) {
 function applyUrlParamsIfPresent() {
   const params = new URLSearchParams(window.location.search);
 
-  // 1. Collaborative Share Token (?share=...)
   const shareToken = params.get('share');
   if (shareToken) {
     const decoded = decodeShareableTrip(shareToken);
@@ -603,6 +671,7 @@ function applyUrlParamsIfPresent() {
       if (splitMembersInput) splitMembersInput.value = String(memberCount);
       localStorage.setItem(BUDGET_CAP_KEY, String(budgetCapVnd));
       localStorage.setItem(MEMBERS_KEY, String(memberCount));
+      syncPayerDropdownOptions();
       saveToLocal();
       showToast(`🔗 Đã tải lịch trình được chia sẻ (${decoded.items.length} hoạt động)!`, { withUndo: true });
       return;
@@ -611,14 +680,12 @@ function applyUrlParamsIfPresent() {
     return;
   }
 
-  // 2. Curated Template (?template=...)
   const tplKey = params.get('template');
   if (tplKey && CURATED_TEMPLATES_META[tplKey]) {
     applyTemplateByKey(tplKey, true);
     return;
   }
 
-  // 3. Attraction / Sidebar Deep-Link (?dest=&title=&note=)
   const dest = params.get('dest');
   const title = params.get('title');
   const note = params.get('note');
@@ -663,6 +730,11 @@ planList?.addEventListener('click', (e) => {
     document.getElementById('priority').value = p.priority || 'medium';
     document.getElementById('estimated-cost').value = p.estimatedCost || '';
     document.getElementById('description').value = p.description || '';
+    syncPayerDropdownOptions();
+    if (paidBySelect && p.paidBy) {
+      const hasOption = [...paidBySelect.options].some((o) => o.value === p.paidBy);
+      if (hasOption) paidBySelect.value = p.paidBy;
+    }
     formHeading.textContent = '✏️ Cập Nhật Hoạt Động';
     btnSubmitPlan.textContent = 'Lưu thay đổi';
     btnCancelEdit.style.display = 'inline-block';
@@ -691,6 +763,10 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
+window.addEventListener('themechange', () => {
+  updateStatsAndCharts();
+});
+
 btnCancelEdit?.addEventListener('click', resetEditMode);
 
 planForm?.addEventListener('submit', (e) => {
@@ -709,6 +785,7 @@ planForm?.addEventListener('submit', (e) => {
       estimatedCost: document.getElementById('estimated-cost').value,
       description: document.getElementById('description').value,
       status: existingItem?.status || 'pending',
+      paidBy: paidBySelect?.value || 'Thành viên 1',
     },
     { allowPastDate: isEditing }
   );
@@ -726,6 +803,7 @@ planForm?.addEventListener('submit', (e) => {
   } else {
     plans.push(result.item);
     planForm.reset();
+    syncPayerDropdownOptions();
     setDefaultTomorrowDatetime();
     showToast('✅ Đã thêm hoạt động mới vào lịch trình!');
   }
@@ -742,6 +820,13 @@ searchInput?.addEventListener('input', () => {
 filterStatus?.addEventListener('change', renderListOnly);
 filterDestination?.addEventListener('change', renderListOnly);
 sortBySelect?.addEventListener('change', renderListOnly);
+
+currencySelect?.addEventListener('change', () => {
+  activeCurrency = CURRENCY_CONFIG[currencySelect.value] ? currencySelect.value : 'VND';
+  localStorage.setItem(CURRENCY_KEY, activeCurrency);
+  refreshAllViews();
+  showToast(`💱 Đã chuyển đơn vị hiển thị sang ${activeCurrency}`);
+});
 
 viewListBtn?.addEventListener('click', () => {
   viewMode = 'list';
@@ -771,20 +856,28 @@ document.querySelectorAll('.budget-preset-btn').forEach((btn) => {
     if (budgetCapInput) budgetCapInput.value = String(cap);
     localStorage.setItem(BUDGET_CAP_KEY, String(cap));
     updateStatsAndCharts();
-    showToast(`🎯 Đã đặt ngân sách trần chuyến đi: ${formatVnd(cap)}`);
+    showToast(`🎯 Đã đặt ngân sách trần chuyến đi: ${fmtMoney(cap)}`);
   });
 });
 
 splitMembersInput?.addEventListener('input', () => {
   memberCount = Math.min(50, Math.max(1, Math.round(Number(splitMembersInput.value) || 1)));
   localStorage.setItem(MEMBERS_KEY, String(memberCount));
-  updateGroupSplitDisplay(computePlannerKpis(plans).totalBudgetVnd);
+  syncPayerDropdownOptions();
+  refreshAllViews();
+});
+
+memberNamesInput?.addEventListener('input', () => {
+  memberNamesText = memberNamesInput.value;
+  localStorage.setItem(MEMBER_NAMES_KEY, memberNamesText);
+  syncPayerDropdownOptions();
+  updateGroupSplitAndSettlements(computePlannerKpis(plans).totalBudgetVnd);
 });
 
 splitBufferInput?.addEventListener('input', () => {
   contingencyPct = Math.min(50, Math.max(0, Math.round(Number(splitBufferInput.value) || 0)));
   localStorage.setItem(BUFFER_PCT_KEY, String(contingencyPct));
-  updateGroupSplitDisplay(computePlannerKpis(plans).totalBudgetVnd);
+  updateGroupSplitAndSettlements(computePlannerKpis(plans).totalBudgetVnd);
 });
 
 document.querySelectorAll('.template-chip[data-template]').forEach((btn) => {
@@ -806,9 +899,29 @@ btnShareTrip?.addEventListener('click', async () => {
     if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(shareUrl);
     }
-    showToast('🔗 Đã tạo & sao chép Link chia sẻ chuyến đi (gửi ngay cho bạn đồng hành)!');
+    showToast('🔗 Đã tạo & sao chép Link chia sẻ chuyến đi!');
   } catch (_) {
     showToast('🔗 Đã tạo Link chia sẻ trên thanh địa chỉ trình duyệt!');
+  }
+});
+
+btnCopyZalo?.addEventListener('click', async () => {
+  if (plans.length === 0) {
+    showToast('Danh sách trống — chưa có lịch trình để sao chép.', { isError: true });
+    return;
+  }
+  const text = formatItineraryShareText(plans, {
+    memberCount,
+    contingencyPct,
+    currency: activeCurrency,
+  });
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+    }
+    showToast('📋 Đã copy lịch trình chuẩn Zalo/Messenger vào bộ nhớ tạm!');
+  } catch (_) {
+    showToast('📋 Đã định dạng bản tóm tắt lịch trình.');
   }
 });
 
