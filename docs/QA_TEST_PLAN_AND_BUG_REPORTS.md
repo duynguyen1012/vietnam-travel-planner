@@ -1,9 +1,9 @@
 # Master QA Test Plan, ISTQB Test Design & Defect Log
 
-> **System Under Test (SUT):** Vietnam Travel Discovery & Smart Trip/Budget Planner (`v2.5`)
+> **System Under Test (SUT):** Vietnam Travel & Smart Budget Planner (`v4.5`)
 > **QA Engineer:** Nguyen Duc Duy (`@duynguyen1012`)
 > **Live Interactive QA Runner:** https://duynguyen1012.github.io/vietnam-travel-planner/qa-report.html
-> **Automated CI Pipeline:** Node.js 20 Unit/Static Crawler (`13 tests`) + Headless Chromium Playwright E2E (`5 user journeys`)
+> **Automated CI Pipeline:** Node.js 22 Unit/Static Suite (`24 tests`) + Headless Chromium Playwright E2E (`12 specs`)
 
 ---
 
@@ -11,22 +11,22 @@
 
 ### 1.1 Objectives & Scope
 
-Verify functional accuracy, boundary resilience, client-side security, visual/asset integrity, and cross-page state handoff across all **11 HTML screens** and the shared ES domain core (`assets/js/planner-core.mjs`).
+Verify functional accuracy, boundary resilience, client-side security, PWA offline assets, mobile layout integrity, and cross-page state handoff across all **11 HTML screens** and the shared ES domain core (`assets/js/planner-core.mjs`).
 
 | Scope Category | In-Scope Modules & Features | Out-of-Scope |
 | :--- | :--- | :--- |
-| **Functional & CRUD** | Region filter chips, unaccented Vietnamese search, 36 attraction modals, URL deep-linking (`?dest=&title=&note=`), Full CRUD (Create, Filter/Sort, Edit, Toggle, Delete), Demo Seeder | Real payment gateway processing |
-| **Financial & Temporal Rules** | VNĐ rounding & ceiling (`0..1B`), 3-State Trip Budget Cap (`Safe <80%`, `Warning 80–100%`, `Over >100%`), `<60m` Schedule Conflict detector, Create vs. Edit past-date rule | Multi-currency FX live feed |
-| **Security & Data Export** | Stored DOM XSS escaping (`escapeHtml`), CSV Formula Injection neutralization (`=`, `+`, `-`, `@`), UTF-8 BOM (`\uFEFF`) Excel compatibility | Server-side OAuth / JWT |
-| **UI, Charts & Resilience** | Dual `Chart.js` canvas `.destroy()` lifecycle, Dark Mode persistence, `onerror` local hero fallbacks, `@media print` A4 layout | Native iOS/Android wrappers |
+| **Functional & CRUD** | Region filter chips, unaccented Vietnamese search, 36 attraction modals, URL deep-linking (`?dest=&title=&note=&template=&share=`), Full CRUD, Day Timeline, Demo Seeder | Real payment gateway processing |
+| **Financial & Temporal Rules** | VNĐ rounding & ceiling (`0..1B`), 3-State Trip Budget Cap (`Safe <80%`, `Warning 80–100%`, `Over >100%`), `<60m` Schedule Conflict detector, Create vs. Edit past-date rule, Multi-currency conversion (`VND/USD/EUR/JPY/KRW`), Splitwise greedy group debt settlement (`paidBy`) | Live FX order execution |
+| **Security & Data Export** | Stored DOM XSS escaping (`escapeHtml`), CSV Formula Injection neutralization (`=`, `+`, `-`, `@`), UTF-8 BOM (`\uFEFF`) Excel compatibility, Schema-validated JSON backup/import & tampered Share URL rejection, Zalo copy formatter | Server-side OAuth / JWT |
+| **UI, Charts, Mobile & PWA** | Dual `Chart.js` canvas `.destroy()` lifecycle + Dark Mode sync, `onerror` local hero fallbacks, `@media print` A4 layout, Offline PWA (`manifest.webmanifest` + `sw.js`), Mobile `390×844` zero horizontal overflow | Native iOS/Android wrappers |
 
 ### 1.2 Multi-Layer Automation Pyramid
 
 ```mermaid
 flowchart TB
-    E2E["Layer 3: Chromium Playwright E2E (tests/e2e/travelPlanner.spec.mjs)<br/>5 Real Browser Journeys: Deep-Link • Full CRUD • Budget Cap • XSS & Dark Mode • QA Hub"]
-    STATIC["Layer 2: Static HTML, Asset & Lifecycle Crawler (tests/siteIntegrity.test.mjs)<br/>Crawls all 11 HTML pages, verifies local assets, hero fallbacks & Chart.js .destroy()"]
-    UNIT["Layer 1: Pure Domain BVA / EP / Security Unit Suite (tests/plannerCore.test.mjs)<br/>Deterministic validation, Vietnamese normalization, KPI math, Budget Cap & Conflict boundaries"]
+    E2E["Layer 3: Chromium Playwright E2E (tests/e2e/travelPlanner.spec.mjs)<br/>12 Real Browser Journeys: Discovery • Full CRUD • Budget Cap • XSS & Dark Mode • QA Hub 22/22 • Currency & Splitwise • Mobile 390px & PWA"]
+    STATIC["Layer 2: Static HTML, Asset, PWA & Lifecycle Crawler (tests/siteIntegrity.test.mjs)<br/>Verifies 11 HTML pages, local assets, PWA manifest/SW, themechange event, hero fallbacks & Chart.js lifecycle"]
+    UNIT["Layer 1: Pure Domain BVA / EP / Decision / Security Suite (tests/plannerCore.test.mjs)<br/>Deterministic validation, KPI math, Haversine routing, Splitwise settlement, Multi-Currency & XSS/CSV/JSON checks"]
 
     UNIT --> STATIC --> E2E
 ```
@@ -35,8 +35,8 @@ flowchart TB
 
 - **Entry Criteria:** Source code syntax valid; static server reachable on `http://127.0.0.1:4173`; deterministic `FIXED_NOW` clock injected for date boundary tests.
 - **Exit Criteria (Definition of Done):**
-  - `100%` pass rate across all **24 Node unit/static tests** (`~99%` line & `100%` function coverage on `planner-core.mjs`, `>=90%` CI gate) and **12 Playwright Chromium E2E specs** (incl. Mobile `390×844` zero-overflow & Dark Mode Chart.js verification, plus `22/22` live browser assertions on `qa-report.html`).
-  - `0` uncaught `pageerror` exceptions during Chart.js re-renders and modal transitions.
+  - `100%` pass rate across all **24 Node unit/static tests** (**`99.55%` line & `98.28%` function coverage** on `planner-core.mjs`, enforcing a `>= 90%` CI gate) and **12 Playwright Chromium E2E specs** (including `390×844` Mobile zero-overflow, PWA Manifest, Debt Settlement, Multi-Currency, Zalo Copy, Dark Mode Chart sync, and `22/22` live assertions on `qa-report.html`).
+  - `0` uncaught `pageerror` exceptions during Chart.js re-renders, dark mode switches, and modal transitions.
   - `0` open `Critical` (`P0`) or `High` (`P1`) defects.
 
 ---
@@ -77,7 +77,7 @@ stateDiagram-v2
 
 ---
 
-## 3. Automated Test Case Suite Summary (`18 Automated CI Specs`)
+## 3. Automated Test Case Suite Summary (`36 Automated CI Specs`)
 
 | Test ID | Layer | Technique | Summary of Verified Behavior |
 | :--- | :--- | :--- | :--- |
@@ -88,21 +88,39 @@ stateDiagram-v2
 | `TC-TRV-05` | Unit (`node:test`) | State / Math | Empty-array zero-division guard (`0%`, never `NaN`) + multi-city category budget sums |
 | `TC-TRV-06` | Unit (`node:test`) | Security | `escapeHtml()` neutralizes `<img src=x onerror="alert('xss')">` & quotes |
 | `TC-TRV-07` | Unit (`node:test`) | Security | `buildPlansCsv()` prepends `\uFEFF` BOM & prefixes `'` on `=CMD`, `@SUM`, `+100-200` |
-| `TC-TRV-12` | Unit (`node:test`) | BVA | `evaluateBudgetCap()` exact transitions at `0`, `7.999M`, `8.0M` (`80%`), `10.0M`, `10.001M` |
-| `TC-TRV-13` | Unit (`node:test`) | BVA / State | `detectScheduleConflicts()` at `59m` (conflict) vs `60m` (safe) & excludes `done` items |
-| `TC-TRV-08` | Static Crawler | Static QA | Verifies all 11 HTML pages have UTF-8, viewport meta, `<title>`, and zero blocking `alert()` |
+| `TC-TRV-08` | Static Crawler | Static QA / PWA | Verifies all 11 HTML pages have UTF-8, viewport meta, PWA manifest link, theme-color, `<title>`, zero blocking `alert()` |
 | `TC-TRV-09` | Static Crawler | Link Integrity | Verifies 100% of local `href`, `src`, and CSS `url(...)` assets exist on disk |
 | `TC-TRV-10` | Static Crawler | Data Quality | Verifies 36 attraction cards (`6×6`), `onerror` hero fallbacks & `planner.html?dest=` deep-links |
-| `TC-TRV-11` | Static Crawler | Regression | Verifies `progressChart.destroy()` & `budgetChart.destroy()` and absence of static `[2, 5]` |
+| `TC-TRV-11` | Static Crawler | Lifecycle / NFR | Verifies `Chart.js` `.destroy()`, `sw.js`/`manifest.webmanifest`, `themechange` event, zero `alert`/`confirm`, image size `< 1.2 MB` |
+| `TC-TRV-12` | Unit (`node:test`) | BVA | `evaluateBudgetCap()` exact transitions at `0`, `7.999M`, `8.0M` (`80%`), `10.0M`, `10.001M` |
+| `TC-TRV-13` | Unit (`node:test`) | BVA / State | `detectScheduleConflicts()` at `59m` (conflict) vs `60m` (safe) & excludes `done` items |
+| `TC-TRV-14` | Unit (`node:test`) | EP | `groupPlansByDay()` chronological daily groups, unscheduled fallback & daily VNĐ subtotals |
+| `TC-TRV-15` | Unit (`node:test`) | Schema / Negative | `serializePlansBackup()` & `parseAndValidatePlansJson()` reject corrupt items & negative costs |
+| `TC-TRV-16` | Unit (`node:test`) | Domain Math | `haversineKm()` & `computeItineraryRoute()` aggregate stop-to-stop km distances |
+| `TC-TRV-17` | Unit (`node:test`) | BVA | `computeGroupBudgetSplit()` contingency `%`, per-person ceiling rounding & member `1..50` clamp |
+| `TC-TRV-18` | Unit (`node:test`) | EP | `generateSmartPackingList()` dynamic items across sea, alpine, heritage & outdoor stops |
+| `TC-TRV-19` | Unit (`node:test`) | Security / Encoding | `encodeShareableTrip()` & `decodeShareableTrip()` preserve Vietnamese UTF-8 & reject tampered tokens |
+| `TC-TRV-20` | Unit (`node:test`) | EP | `recommendDestinations()`, `interpretWeatherCode()` & all 5 curated templates |
+| `TC-TRV-21` | Unit (`node:test`) | BVA / Fallback | `CURRENCY_CONFIG`, `convertVndToCurrency()`, `formatMoney()` across `VND/USD/EUR/JPY/KRW` & unknown currency fallback |
+| `TC-TRV-22` | Unit (`node:test`) | Invariant / BVA | `parseMemberRoster()` deduplication & `computeDebtSettlements()` remainder balancing (`sum(netVnd) === 0`) |
+| `TC-TRV-23` | Unit (`node:test`) | Greedy Algorithm | Multi-payer Splitwise minimal transfers & solo/empty edge handling |
+| `TC-TRV-24` | Unit (`node:test`) | Formatting | `formatItineraryShareText()` Zalo/Messenger daily summary in active display currency |
 | `E2E-01` | Playwright E2E | End-to-End | Landing region filter → unaccented `"hoi an"` search → Attraction Modal → Deep-link prefill |
-| `E2E-02` | Playwright E2E | End-to-End | Demo auto-seed (`40%`) → Create → In-place Edit → Toggle (`50%`) → Delete (`0` pageerrors) |
-| `E2E-03` | Playwright E2E | State / BVA | Live DOM Budget Cap (`Safe` → `Warning` → `Over Budget +2.570.000đ`) + `<60m` Conflict banner |
+| `E2E-02` | Playwright E2E | End-to-End | Demo auto-seed (`40%`) → Create → In-place Edit → Toggle (`50%`) → Delete + Undo (`0` pageerrors) |
+| `E2E-03` | Playwright E2E | State / BVA | Live DOM Budget Cap (`Safe` → `Warning` → `Over Budget`) + `<60m` Conflict banner |
 | `E2E-04` | Playwright E2E | Security / UI | Real Chromium DOM XSS execution block (`window.__xssPwned === undefined`) + Dark Mode reload |
-| `E2E-05` | Playwright E2E | Smoke / QA Hub | Opens `qa-report.html`, verifies `12 / 12 PASS` (`100%`), chip filtering & live re-run button |
+| `E2E-05` | Playwright E2E | Smoke / QA Hub | Opens `qa-report.html`, verifies **`22 / 22 PASS` (`100%`)**, category filter & live re-run button |
+| `E2E-06` | Playwright E2E | Timeline / Nav | Day-by-Day Timeline view grouping & cross-destination breadcrumb navigation |
+| `E2E-07` | Playwright E2E | Security / Schema | JSON backup import rejects tampered negative-cost payload and restores valid backup |
+| `E2E-08` | Playwright E2E | Functional | Group split + contingency `%`, Haversine km route summary & smart packing checklist |
+| `E2E-09` | Playwright E2E | Funnel | Smart Destination Recommender & 1-click curated template loader + Undo |
+| `E2E-10` | Playwright E2E | Cross-Session | Shareable URL (`?share=...`) round-trip hydration in clean browser context |
+| `E2E-11` | Playwright E2E | Commercial Flow | `VND -> USD` switch, named group debt settlement (`Lan → ...`), Zalo copy toast & Dark Mode Chart sync |
+| `E2E-12` | Playwright E2E | Mobile / PWA | Mobile `390×844` zero horizontal overflow across landing/planner/QA Hub + valid `/manifest.webmanifest` (`200`) |
 
 ---
 
-## 4. Formal Defect Reports (`v1.0 Prototype Audit → v2.5 Verified Fixed`)
+## 4. Formal Defect Reports (`v1.0 Prototype Audit → v4.5 Verified Fixed`)
 
 ### `BUG-TRV-001` — Planner Dashboard Crashes on Second Render & Displays Hardcoded Chart Data
 - **Severity:** `Critical` | **Priority:** `P0` | **Status:** `Verified Fixed`

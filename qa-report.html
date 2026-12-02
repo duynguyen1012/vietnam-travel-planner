@@ -259,9 +259,9 @@
 
     <!-- 2. FORMAL JIRA / ISTQB DEFECT LOG -->
     <section class="qa-section-card" id="defect-log">
-      <h2 style="font-size: 1.45rem;"><i class="fas fa-bug" style="color: #dc2626;"></i> 2. Nhật Ký Phát Hiện & Xử Lý Lỗi Thực Tế (Defect Log: v1.0 &rarr; v2.5)</h2>
+      <h2 style="font-size: 1.45rem;"><i class="fas fa-bug" style="color: #dc2626;"></i> 2. Nhật Ký Phát Hiện & Xử Lý Lỗi Thực Tế (Defect Log: v1.0 &rarr; v4.5)</h2>
       <p style="color: var(--text-muted); font-size: 0.93rem; margin-top: 4px;">
-        Tổng hợp 6 lỗi tiêu biểu được phát hiện trong quá trình kiểm thử tĩnh (Static Review) và kiểm thử động (Exploratory / Functional Testing) trên bản nguyên mẫu ban đầu, kèm phân tích nguyên nhân gốc rễ (Root Cause Analysis) và khóa hồi quy tự động.
+        Tổng hợp 8 lỗi thực tế được phát hiện trong quá trình kiểm thử tĩnh, kiểm thử khám phá, Playwright E2E và tối ưu hiệu năng — kèm nguyên nhân gốc rễ (Root Cause Analysis) và test hồi quy tự động.
       </p>
 
       <div class="bug-grid">
@@ -282,7 +282,7 @@
           </div>
           <p style="font-size: 0.88rem; margin-bottom: 6px;"><strong>Hiện tượng (v1.0):</strong> Nhập <code>&lt;img src=x onerror=alert(1)&gt;</code> vào tên hoạt động làm thực thi mã JavaScript trái phép mỗi khi tải trang.</p>
           <p style="font-size: 0.88rem; margin-bottom: 6px;"><strong>Nguyên nhân gốc (RCA):</strong> Nối trực tiếp chuỗi thô từ <code>localStorage</code> vào <code>item.innerHTML</code> không qua hàm mã hóa thực thể HTML.</p>
-          <p style="font-size: 0.85rem; color: #059669; font-weight: 700;">✔ Verified Fixed (Khóa hồi quy: TC-TRV-06 & E2E-03)</p>
+          <p style="font-size: 0.85rem; color: #059669; font-weight: 700;">✔ Verified Fixed (Khóa hồi quy: TC-TRV-06 & E2E-04)</p>
         </article>
 
         <article class="bug-card">
@@ -323,6 +323,26 @@
           <p style="font-size: 0.88rem; margin-bottom: 6px;"><strong>Hiện tượng (v1.0):</strong> 18+ thẻ địa danh trỏ nhầm ảnh ngoại lai không liên quan, thiếu cơ chế <code>onerror</code> fallback; lưới 6 điểm đến chia 4 cột gây dư hàng 4+2.</p>
           <p style="font-size: 0.88rem; margin-bottom: 6px;"><strong>Giải pháp (v2.5):</strong> Chuẩn hóa 36/36 ảnh địa danh thật, gắn fallback ảnh nội bộ và cân đối lưới <code>3×2</code>.</p>
           <p style="font-size: 0.85rem; color: #059669; font-weight: 700;">✔ Verified Fixed (Khóa hồi quy: TC-TRV-09, TC-TRV-10)</p>
+        </article>
+
+        <article class="bug-card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <strong>BUG-TRV-007 • Cold-Start <code>Number(null) === 0</code></strong>
+            <span class="sev-pill sev-medium">Medium • P1</span>
+          </div>
+          <p style="font-size: 0.88rem; margin-bottom: 6px;"><strong>Hiện tượng:</strong> Mở trình duyệt sạch lần đầu khiến <code>localStorage.getItem('travelBudgetCapVnd')</code> trả <code>null</code>, bị JS ép thành <code>0đ</code> làm tắt ngưỡng cảnh báo 10M mặc định.</p>
+          <p style="font-size: 0.88rem; margin-bottom: 6px;"><strong>Giải pháp (v2.5):</strong> Phát hiện bởi Playwright <code>E2E-03</code>; kiểm tra rõ <code>rawStoredCap === null || rawStoredCap === ''</code> trước khi ép kiểu số.</p>
+          <p style="font-size: 0.85rem; color: #059669; font-weight: 700;">✔ Verified Fixed (Khóa hồi quy: E2E-03)</p>
+        </article>
+
+        <article class="bug-card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <strong>BUG-TRV-008 • Thrashing Chart &amp; 8.61 MB Ảnh</strong>
+            <span class="sev-pill sev-medium">Medium • P1</span>
+          </div>
+          <p style="font-size: 0.88rem; margin-bottom: 6px;"><strong>Hiện tượng:</strong> Gõ phím tìm kiếm làm hủy &amp; vẽ lại 2 biểu đồ <code>Chart.js</code> liên tục; ảnh nền nặng <code>8.61 MB</code> gây khựng khung hình.</p>
+          <p style="font-size: 0.88rem; margin-bottom: 6px;"><strong>Giải pháp (v3.0):</strong> Tách hàm <code>renderListOnly()</code> debounce 60ms khỏi biểu đồ + nén ảnh LANCZOS giảm <strong>-77.4%</strong> (còn <code>1.95 MB</code>).</p>
+          <p style="font-size: 0.85rem; color: #059669; font-weight: 700;">✔ Verified Fixed (Khóa hồi quy: TC-TRV-11 &lt; 1.2MB/ảnh)</p>
         </article>
       </div>
     </section>
@@ -384,7 +404,7 @@
             <strong>Given</strong> người dùng đặt hạn mức ngân sách chuyến đi là <code>8.000.000đ</code>,<br/>
             <strong>When</strong> tổng chi phí dự kiến vượt quá <code>8.000.000đ</code>,<br/>
             <strong>Then</strong> thanh trạng thái chuyển sang <code>Vượt ngân sách trần</code> màu đỏ và hiển thị chính xác số tiền vượt.<br/>
-            <span style="color: var(--primary); font-weight: 700;">Trace: BR-03, BR-08 &rarr; TC-TRV-12, E2E-02</span>
+            <span style="color: var(--primary); font-weight: 700;">Trace: BR-03, BR-08 &rarr; TC-TRV-12, E2E-03</span>
           </p>
         </div>
 
@@ -394,17 +414,37 @@
             <strong>Given</strong> danh sách có hoạt động chưa đi lúc <code>09:00</code>,<br/>
             <strong>When</strong> thêm hoạt động mới lúc <code>09:30</code> cùng ngày,<br/>
             <strong>Then</strong> hệ thống hiển thị cảnh báo trùng khung giờ (<code>&lt;60 phút</code>) trên cả hai thẻ hoạt động.<br/>
-            <span style="color: var(--primary); font-weight: 700;">Trace: BR-09 &rarr; TC-TRV-13, E2E-02</span>
+            <span style="color: var(--primary); font-weight: 700;">Trace: BR-09 &rarr; TC-TRV-13, E2E-03</span>
           </p>
         </div>
 
         <div class="story-card">
-          <h3 style="font-size: 1.05rem; margin-bottom: 6px;">US-04: Xuất Báo cáo CSV Excel & Phòng vệ XSS</h3>
+          <h3 style="font-size: 1.05rem; margin-bottom: 6px;">US-04: Xuất Báo cáo CSV Excel &amp; Phòng vệ XSS</h3>
           <p style="font-size: 0.88rem; color: var(--text-muted);">
             <strong>Given</strong> lịch trình chứa tiếng Việt có dấu hoặc chuỗi bắt đầu bằng <code>=CMD</code> / <code>&lt;script&gt;</code>,<br/>
             <strong>When</strong> hiển thị lên DOM hoặc bấm <em>"Xuất CSV (Excel)"</em>,<br/>
             <strong>Then</strong> mã độc bị vô hiệu hóa hoàn toàn và file CSV có BOM <code>\uFEFF</code> hiển thị chuẩn tiếng Việt.<br/>
-            <span style="color: var(--primary); font-weight: 700;">Trace: BR-06 &rarr; TC-TRV-06, TC-TRV-07, E2E-03</span>
+            <span style="color: var(--primary); font-weight: 700;">Trace: BR-06 &rarr; TC-TRV-06, TC-TRV-07, E2E-04</span>
+          </p>
+        </div>
+
+        <div class="story-card">
+          <h3 style="font-size: 1.05rem; margin-bottom: 6px;">US-05: Đa Tiền Tệ &amp; Bù Trừ Nợ Nhóm Splitwise</h3>
+          <p style="font-size: 0.88rem; color: var(--text-muted);">
+            <strong>Given</strong> nhóm 3 người có chi phí do nhiều thành viên trả trước,<br/>
+            <strong>When</strong> đổi tiền sang <code>USD</code> hoặc xem mục Bù trừ công nợ,<br/>
+            <strong>Then</strong> số liệu quy đổi chuẩn xác và thuật toán tham lam tính ra các khoản chuyển ít bước nhất với tổng chênh lệch <code>= 0đ</code>.<br/>
+            <span style="color: var(--primary); font-weight: 700;">Trace: BR-17, BR-18 &rarr; TC-TRV-21..23, E2E-11</span>
+          </p>
+        </div>
+
+        <div class="story-card">
+          <h3 style="font-size: 1.05rem; margin-bottom: 6px;">US-06: Lộ Trình km, Copy Zalo &amp; Offline PWA</h3>
+          <p style="font-size: 0.88rem; color: var(--text-muted);">
+            <strong>Given</strong> lịch trình nhiều tỉnh thành đã được lưu trên thiết bị di động <code>390px</code>,<br/>
+            <strong>When</strong> bấm <em>Copy Zalo</em>, mở Link chia sẻ <code>?share=</code> hoặc dùng ngoại tuyến,<br/>
+            <strong>Then</strong> tóm tắt theo ngày sẵn sàng gửi nhóm, bố cục không tràn ngang và Service Worker phục vụ cache offline.<br/>
+            <span style="color: var(--primary); font-weight: 700;">Trace: BR-12, BR-15, BR-19 &rarr; TC-TRV-11, TC-TRV-24, E2E-10..12</span>
           </p>
         </div>
       </div>

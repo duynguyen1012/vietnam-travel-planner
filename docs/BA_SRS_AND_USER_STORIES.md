@@ -1,6 +1,6 @@
 # Software Requirements Specification (SRS), User Stories & BA Traceability
 
-> **Product:** Vietnam Travel Discovery & Smart Trip/Budget Planner (`v2.5`)
+> **Product:** Vietnam Travel & Smart Budget Planner (`v4.5`)
 > **Business Analyst:** Nguyen Duc Duy (`@duynguyen1012`)
 > **Live Product:** https://duynguyen1012.github.io/vietnam-travel-planner/
 
@@ -9,11 +9,11 @@
 ## 1. Business Problem & As-Is vs. To-Be Process Analysis
 
 ### 1.1 Problem Statement
-Independent travelers planning multi-region trips in Vietnam face high cognitive friction: destination inspiration lives in static articles, activity schedules live in note apps without conflict checks, and trip budgets live in disconnected spreadsheets without real-time ceiling alerts.
+Independent travelers planning multi-region trips in Vietnam face high friction: destination guides live in static web pages, activity schedules live in plain notes without time-overlap checks, and shared budgets live in disconnected spreadsheets without multi-currency views or group debt settlement.
 
-### 1.2 Process Improvement Summary (`As-Is v1.0` → `To-Be v2.5`)
+### 1.2 Process Improvement Summary (`As-Is v1.0` → `To-Be v4.5`)
 
-| Process Step | As-Is Legacy Prototype (`v1.0`) | To-Be Re-Engineered System (`v2.5`) | Measurable UX / Business Value |
+| Process Step | As-Is Legacy Prototype (`v1.0`) | To-Be Rebuilt System (`v4.5`) | Measurable UX / Business Value |
 | :--- | :--- | :--- | :--- |
 | **1. Destination Discovery** | Manual scrolling across 6 static cards; no region or keyword search | Region chips (*North / Central / South*) + instant unaccented Vietnamese search | Finds target destination in `< 2 seconds` |
 | **2. Landmark Selection** | Read-only modal; user must memorize & re-type landmark into Planner | 1-click Deep-Link CTA (`?dest=&title=&note=`) auto-fills Planner form | Eliminates manual copy-paste & context switching |
@@ -89,13 +89,18 @@ sequenceDiagram
 > **As a** group coordinator, **I want** the system to flag pending activities scheduled less than 60 minutes apart, **so that** I can spot impossible transit overlaps early.
 - **AC-05.1:** **Given** two `pending` activities scheduled `0..59` minutes apart, **When** the list renders, **Then** both items display the `Sát giờ (<60p)` badge and the summary warning banner appears; once either item is marked `done`, the conflict clears automatically.
 
-### `US-06` — Spreadsheet-Safe CSV Export & Printable Itinerary
-> **As a** traveler sharing plans with companions, **I want to** export filtered items to an Excel-ready CSV or print a clean A4 summary, **so that** everyone can view the schedule offline.
-- **AC-06.1:** **Given** Vietnamese characters and potentially unsafe leading symbols (`=`, `+`, `-`, `@`), **When** `Xuất CSV (Excel)` is clicked, **Then** the downloaded file starts with UTF-8 BOM `\uFEFF` and neutralizes formula prefixes with `'`.
+### `US-06` — Spreadsheet-Safe CSV, Zalo Share Export & Offline PWA
+> **As a** traveler sharing plans with companions, **I want to** export filtered items to Excel CSV, copy a formatted Zalo summary, share a URL token, or open the planner offline as a PWA, **so that** everyone can view the schedule anywhere.
+- **AC-06.1:** **Given** Vietnamese text and leading formula symbols (`=`, `+`, `-`, `@`), **When** `Xuất CSV (Excel)` is clicked, **Then** the file starts with UTF-8 BOM `\uFEFF` and prefixes unsafe cells with `'`.
+- **AC-06.2:** **Given** an active trip, **When** `Copy Zalo` or `Chia sẻ Link` is clicked, **Then** daily schedules or a Base64URL token (`?share=...`) are generated cleanly in the selected display currency.
+
+### `US-07` — Route Mapping, Context Packing, Multi-Currency & Splitwise Debt Settlement
+> **As a** trip coordinator splitting expenses across friends, **I want to** plot consecutive stops in km, generate a terrain-based packing checklist, view costs in VND/USD/EUR/JPY/KRW, and calculate who owes whom at the end of the trip, **so that** group coordination stays organized and fair.
+- **AC-07.1:** **Given** `>= 2` group members with named companions and per-item `paidBy` payers, **When** expenses are added or edited, **Then** greedy settlement calculates minimal bank transfers while keeping total net balances balanced (`sum(netVnd) === 0`).
 
 ---
 
-## 5. Business Rules Catalog (`BR-01` .. `BR-09`) & Requirements Traceability Matrix (`RTM`)
+## 5. Business Rules Catalog (`BR-01` .. `BR-19`) & Requirements Traceability Matrix (`RTM`)
 
 | Rule ID | Business Rule Definition | User Story | Implementation Module | Automated QA Verification |
 | :--- | :--- | :---: | :--- | :--- |
@@ -125,6 +130,6 @@ sequenceDiagram
 
 - **NFR-01 (Asset & Network Efficiency):** Total bundled destination hero imagery compressed from `8.61 MB` to `1.95 MB` (**77.4% reduction**) via `1920px` progressive JPEG & `AVIF` with `decoding="async"` and `loading="lazy"`.
 - **NFR-02 (60fps Rendering & Zero Chart Thrashing):** Search/filter inputs execute debounced `DocumentFragment` list updates (`renderListOnly()`) without re-rendering `Chart.js`; data mutations morph charts smoothly in place via `.update()`.
-- **NFR-03 (Forgiving UX & Zero Thread-Blocking Dialogs):**Zero `window.alert()` or `window.confirm()` calls in production flows; destructive actions provide an immediate **6-second Undo Toast (`↩ Hoàn tác` + `Ctrl+Z`)** and an accessible `Escape`-dismissible modal.
+- **NFR-03 (Forgiving UX & Zero Thread-Blocking Dialogs):** Zero `window.alert()` or `window.confirm()` calls in production flows; destructive actions provide an immediate **6-second Undo Toast (`↩ Hoàn tác` + `Ctrl+Z`)** and an accessible `Escape`-dismissible modal.
 - **NFR-04 (Accessibility & Motion Sensitivity):** Full `aria-label` / `role="dialog"` / `aria-live="polite"` attributes plus `@media (prefers-reduced-motion: reduce)` support.
 - **NFR-05 (Automated CI Coverage Gate):** Domain core (`assets/js/planner-core.mjs`) enforces **`≥ 90%` line & function coverage** alongside `100%` pass rate across Node Unit/Static and Chromium Playwright E2E suites.
