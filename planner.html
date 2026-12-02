@@ -4,9 +4,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Lập Kế Hoạch & Quản Lý Ngân Sách | Vietnam Travel Planner</title>
+  <title>Lập Kế Hoạch, Lộ Trình & Chia Ngân Sách | Vietnam Travel Planner v4.0</title>
   <link rel="stylesheet" href="assets/css/style.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 </head>
 
@@ -24,12 +25,15 @@
   </nav>
 
   <main>
-    <div style="margin: 2.25rem 0 1.5rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1rem;">
+    <div style="margin: 2.25rem 0 1.4rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1rem;">
       <div>
-        <h1 style="font-size: 2rem;">Bảng Điều Khiển Lịch Trình & Ngân Sách</h1>
-        <p style="color: var(--text-muted);" id="planner-subtitle">Quản lý lịch trình Full CRUD, kiểm soát trần chi tiêu 3 ngưỡng và tự động phát hiện trùng khung giờ.</p>
+        <h1 style="font-size: 2rem;">Bảng Điều Khiển Hành Trình & Ngân Sách Thông Minh</h1>
+        <p style="color: var(--text-muted);" id="planner-subtitle">Lập lịch Full CRUD • Bản đồ lộ trình km • Chia tiền nhóm Splitwise • Hành lý tự động & Chia sẻ Link 1 chạm.</p>
       </div>
-      <div style="display: flex; flex-wrap: wrap; gap: 0.6rem;">
+      <div style="display: flex; flex-wrap: wrap; gap: 0.55rem;">
+        <button type="button" id="btn-share-trip" class="chip-btn active" title="Tạo đường dẫn chia sẻ toàn bộ lịch trình cho bạn đồng hành">
+          <i class="fas fa-share-alt"></i> Chia sẻ Link
+        </button>
         <button type="button" id="btn-seed-demo" class="chip-btn" title="Nạp bộ lịch trình mẫu đa thành phố để trải nghiệm nhanh">
           <i class="fas fa-magic"></i> Nạp lịch trình mẫu
         </button>
@@ -52,8 +56,23 @@
       </div>
     </div>
 
-    <!-- Interactive Trip Budget Cap Control & 3-State Alert Bar (BR-08) -->
-    <section class="budget-cap-panel" id="budget-cap-panel" aria-label="Kiểm soát ngân sách trần chuyến đi">
+    <!-- 1-Click Curated Real-World Itinerary Templates Bar -->
+    <section class="templates-bar" aria-label="Kho lịch trình mẫu thực chiến">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
+        <strong style="font-size: 0.95rem; color: var(--secondary);"><i class="fas fa-bolt" style="color: #f59e0b;"></i> Áp Dụng Nhanh Lịch Trình Mẫu Thực Chiến (1 Chạm):</strong>
+        <span style="font-size: 0.8rem; color: var(--text-muted);">Bao gồm giá vé, lưu trú, ẩm thực tham khảo &amp; có thể Hoàn tác</span>
+      </div>
+      <div class="template-chips-row">
+        <button type="button" class="template-chip" data-template="central_heritage">🏛️ Đà Nẵng – Hội An 4N3Đ</button>
+        <button type="button" class="template-chip" data-template="north_wonders">🚢 Hạ Long – Ninh Bình 3N2Đ</button>
+        <button type="button" class="template-chip" data-template="northwest_clouds">🏔️ Sa Pa Săn Mây 3N2Đ</button>
+        <button type="button" class="template-chip" data-template="pearl_island">🏝️ Phú Quốc Đảo Ngọc 4N3Đ</button>
+        <button type="button" class="template-chip" data-template="cross_vietnam">🇻🇳 Xuyên Việt Tinh Hoa</button>
+      </div>
+    </section>
+
+    <!-- Interactive Trip Budget Cap Control + Group Expense Splitter (BR-08 & BR-13) -->
+    <section class="budget-cap-panel" id="budget-cap-panel" aria-label="Kiểm soát ngân sách trần & Chia tiền nhóm">
       <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem;">
         <div>
           <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
@@ -79,6 +98,28 @@
 
       <div class="budget-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="budget-progress-track">
         <div class="budget-progress-fill" id="budget-progress-fill" style="width: 0%;"></div>
+      </div>
+
+      <div class="split-bill-row" aria-label="Công cụ chia tiền nhóm và quỹ dự phòng">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px;">
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <label for="split-members-input" style="font-size: 0.84rem; font-weight: 700; color: var(--text-muted);"><i class="fas fa-users"></i> Số người đi:</label>
+            <input type="number" id="split-members-input" min="1" max="50" value="1"
+              aria-label="Số thành viên chia chi phí"
+              style="width: 70px; padding: 6px 10px; border-radius: 9px; border: 1px solid #cbd5e1; font-weight: 700;">
+          </div>
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <label for="split-buffer-input" style="font-size: 0.84rem; font-weight: 700; color: var(--text-muted);"><i class="fas fa-shield-alt"></i> Quỹ dự phòng (%):</label>
+            <input type="number" id="split-buffer-input" min="0" max="50" step="5" value="10"
+              aria-label="Phần trăm quỹ dự phòng phát sinh"
+              style="width: 72px; padding: 6px 10px; border-radius: 9px; border: 1px solid #cbd5e1; font-weight: 700;">
+          </div>
+        </div>
+        <div style="text-align: right;">
+          <span style="font-size: 0.84rem; color: var(--text-muted); font-weight: 600;">Bình quân mỗi người (gồm dự phòng): </span>
+          <span id="split-per-person" class="per-person-highlight">0đ</span>
+          <div id="split-contingency-detail" style="font-size: 0.79rem; color: var(--text-muted);"></div>
+        </div>
       </div>
     </section>
 
@@ -247,6 +288,32 @@
         </p>
       </section>
     </div>
+
+    <!-- v4.0 Practical Companion Tools: Route Visualization Map + Context-Aware Smart Packing Checklist -->
+    <section class="utility-grid" aria-label="Bản đồ lộ trình và Hành lý thông minh">
+      <div class="planner-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 6px;">
+          <h3 style="font-size: 1.12rem; margin: 0;"><i class="fas fa-route" style="color: var(--accent);"></i> Bản Đồ Lộ Trình Chuyến Đi</h3>
+          <span id="route-summary-text" class="meta-pill" style="color: var(--primary);">0 điểm • 0 km</span>
+        </div>
+        <div id="planner-route-map" class="route-map-box" role="region" aria-label="Bản đồ lộ trình nối các điểm dừng"></div>
+        <div id="route-legs-list" style="margin-top: 0.75rem; font-size: 0.84rem; color: var(--text-muted);"></div>
+      </div>
+
+      <div class="planner-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 6px;">
+          <h3 style="font-size: 1.12rem; margin: 0;"><i class="fas fa-suitcase-rolling" style="color: var(--primary);"></i> Checklist Hành Lý Thông Minh</h3>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span id="packing-progress-pill" class="meta-pill">0 / 0 đã xếp</span>
+            <button type="button" id="btn-reset-packing" class="chip-btn" style="padding: 3px 10px; font-size: 0.78rem;">Bỏ chọn</button>
+          </div>
+        </div>
+        <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 0.75rem;">
+          Tự động tổng hợp vật dụng theo đúng địa hình biển đảo, vùng núi cao hay di sản có trong lịch trình của bạn:
+        </p>
+        <div id="packing-checklist" class="packing-checklist-wrap"></div>
+      </div>
+    </section>
   </main>
 
   <!-- Accessible Custom Glass Confirmation Modal (Replaces blocking window.confirm) -->
@@ -268,9 +335,10 @@
   </div>
 
   <footer>
-    <p>© 2026 Vietnam Travel & Smart Trip Planner • Portfolio Edition by Nguyen Duc Duy</p>
+    <p>© 2026 Vietnam Travel & Smart Trip Planner • Commercial Portfolio Edition v4.0 by Nguyen Duc Duy</p>
   </footer>
 
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script type="module" src="assets/js/planner.js"></script>
   <script src="assets/js/theme.js"></script>
 </body>

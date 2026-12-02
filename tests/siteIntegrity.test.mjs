@@ -115,11 +115,13 @@ test('TC-TRV-10: All 6 destination pages have 6 verified attraction cards, hero 
 
 test('TC-TRV-11: Chart.js morphing/lifecycle guard, zero blocking dialogs, and NFR hero image weight budget (<1.2MB)', () => {
   const plannerJs = fs.readFileSync(path.join(ROOT, 'assets/js/planner.js'), 'utf8');
+  const homeJs = fs.readFileSync(path.join(ROOT, 'assets/js/home.js'), 'utf8');
   assert.ok(plannerJs.includes('progressChart.destroy()'), 'planner.js must guard detached progressChart');
   assert.ok(plannerJs.includes('budgetChart.destroy()'), 'planner.js must guard detached budgetChart');
   assert.ok(plannerJs.includes('progressChart.update()'), 'planner.js should morph progressChart smoothly in-place');
   assert.ok(!plannerJs.includes('data: [2, 5]'), 'planner.js must not hardcode static [2, 5] chart data');
   assert.ok(!/\b(?:alert|confirm)\s*\(/.test(plannerJs), 'planner.js must not use blocking alert() or confirm()');
+  assert.ok(!/\b(?:alert|confirm)\s*\(/.test(homeJs), 'home.js must not use blocking alert() or confirm()');
 
   const imgDir = path.join(ROOT, 'assets/img');
   for (const imgFile of fs.readdirSync(imgDir)) {

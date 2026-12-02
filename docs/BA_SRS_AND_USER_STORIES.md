@@ -109,7 +109,12 @@ sequenceDiagram
 | **BR-08** | 3-State Trip Budget Cap (`<80%` safe, `80–100%` warning, `>100%` over) | `US-04` | `evaluateBudgetCap()` | `TC-TRV-12`, `E2E-03`, `E2E-05` |
 | **BR-09** | Pending schedule conflict alert when `|t2 - t1| < 60 min` | `US-05` | `detectScheduleConflicts()` | `TC-TRV-13`, `E2E-03`, `E2E-05` |
 | **BR-10** | Chronological Day-by-Day Timeline grouping with per-day VNĐ subtotals | `US-03`, `US-05` | `groupPlansByDay()` | `TC-TRV-14`, `E2E-06` |
-| **BR-11** | Schema-validated JSON backup/import (`<=200` items, cost/date checks, ID dedup) + 1-click Undo rollback | `US-06` | `serializePlansBackup()`, `parseAndValidatePlansJson()` | `TC-TRV-15`, `E2E-06`, `E2E-07` |
+| **BR-11** | Schema-validated JSON backup/import (`<=200` items, cost/date checks, ID dedup) + 1-click Undo rollback | `US-06` | `serializePlansBackup()`, `parseAndValidatePlansJson()` | `TC-TRV-15`, `E2E-07` |
+| **BR-12** | Great-circle Haversine route distance (`km`) & chronological Leaflet stop polyline plotting | `US-07` | `haversineKm()`, `computeItineraryRoute()` | `TC-TRV-16`, `E2E-08` |
+| **BR-13** | Splitwise-style group per-person cost (`1..50` members) + contingency reserve buffer (`0..50%`) | `US-04` | `computeGroupBudgetSplit()` | `TC-TRV-17`, `E2E-09` |
+| **BR-14** | Context-aware Smart Packing Checklist auto-adapting to active beach, mountain & heritage stops | `US-07` | `generateSmartPackingList()` | `TC-TRV-18`, `E2E-08` |
+| **BR-15** | Zero-backend UTF-8 Base64URL collaborative share token (`?share=<token>`) with schema validation | `US-06` | `encodeShareableTrip()`, `decodeShareableTrip()` | `TC-TRV-19`, `E2E-10` |
+| **BR-16** | Live Open-Meteo weather code interpretation + budget/day/style Trip Recommender scoring | `US-01` | `interpretWeatherCode()`, `recommendDestinations()` | `TC-TRV-20`, `E2E-09` |
 
 ---
 

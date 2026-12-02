@@ -507,3 +507,448 @@ export function getDefaultDemoPlans(anchorYear = new Date().getFullYear() + 1) {
     },
   ];
 }
+
+// ============================================================================
+// v4.0 COMMERCIAL PRODUCT ENGINES (Geospatial Route, Group Split, Smart Packing,
+// Curated Multi-Day Templates, Zero-Backend URL Sharing & Trip Recommender)
+// ============================================================================
+
+export const DESTINATION_CATALOG = {
+  halong: {
+    slug: 'halong',
+    name: 'Vịnh Hạ Long',
+    region: 'north',
+    regionLabel: 'Miền Bắc',
+    lat: 20.9101,
+    lng: 107.1839,
+    minBudgetVnd: 2_500_000,
+    idealDays: [2, 4],
+    styles: ['beach', 'heritage', 'resort'],
+    bestSeason: 'Tháng 4–6 & 9–11',
+    pageUrl: 'halong.html',
+    fallbackWeather: { tempC: 26, wmoCode: 1, rainProb: 15 },
+  },
+  hoian: {
+    slug: 'hoian',
+    name: 'Phố cổ Hội An',
+    region: 'central',
+    regionLabel: 'Miền Trung',
+    lat: 15.8801,
+    lng: 108.338,
+    minBudgetVnd: 2_200_000,
+    idealDays: [2, 4],
+    styles: ['heritage', 'beach'],
+    bestSeason: 'Tháng 2–8',
+    pageUrl: 'hoian.html',
+    fallbackWeather: { tempC: 29, wmoCode: 0, rainProb: 10 },
+  },
+  sapa: {
+    slug: 'sapa',
+    name: 'Sa Pa',
+    region: 'north',
+    regionLabel: 'Miền Bắc',
+    lat: 22.3364,
+    lng: 103.8438,
+    minBudgetVnd: 2_400_000,
+    idealDays: [2, 4],
+    styles: ['mountain', 'heritage'],
+    bestSeason: 'Tháng 3–5 & 9–11',
+    pageUrl: 'sapa.html',
+    fallbackWeather: { tempC: 17, wmoCode: 2, rainProb: 25 },
+  },
+  phuquoc: {
+    slug: 'phuquoc',
+    name: 'Phú Quốc',
+    region: 'south',
+    regionLabel: 'Miền Nam',
+    lat: 10.227,
+    lng: 103.9632,
+    minBudgetVnd: 3_800_000,
+    idealDays: [3, 5],
+    styles: ['beach', 'resort'],
+    bestSeason: 'Tháng 11–4',
+    pageUrl: 'phuquoc.html',
+    fallbackWeather: { tempC: 30, wmoCode: 1, rainProb: 20 },
+  },
+  danang: {
+    slug: 'danang',
+    name: 'Đà Nẵng',
+    region: 'central',
+    regionLabel: 'Miền Trung',
+    lat: 16.0544,
+    lng: 108.2022,
+    minBudgetVnd: 2_900_000,
+    idealDays: [3, 4],
+    styles: ['beach', 'resort', 'heritage'],
+    bestSeason: 'Tháng 3–8',
+    pageUrl: 'danang.html',
+    fallbackWeather: { tempC: 29, wmoCode: 1, rainProb: 15 },
+  },
+  ninhbinh: {
+    slug: 'ninhbinh',
+    name: 'Ninh Bình',
+    region: 'north',
+    regionLabel: 'Miền Bắc',
+    lat: 20.2506,
+    lng: 105.9745,
+    minBudgetVnd: 1_600_000,
+    idealDays: [2, 3],
+    styles: ['heritage', 'mountain'],
+    bestSeason: 'Tháng 3–6 & 9–10',
+    pageUrl: 'ninhbinh.html',
+    fallbackWeather: { tempC: 25, wmoCode: 2, rainProb: 20 },
+  },
+};
+
+/**
+ * BR-12: Computes great-circle Haversine distance (km) and chronological route legs across destinations.
+ */
+export function haversineKm(lat1, lng1, lat2, lng2) {
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 10) / 10;
+}
+
+export function computeItineraryRoute(plans) {
+  const safePlans = Array.isArray(plans) ? plans : [];
+  const chronological = [...safePlans]
+    .filter((p) => p && DESTINATION_CATALOG[p.destination])
+    .sort((a, b) => (new Date(a.deadline || 0).getTime() || 0) - (new Date(b.deadline || 0).getTime() || 0));
+
+  const stops = [];
+  for (const p of chronological) {
+    const meta = DESTINATION_CATALOG[p.destination];
+    const prev = stops.at(-1);
+    if (prev && prev.slug === meta.slug) {
+      prev.activities.push(p.title);
+      prev.stopBudgetVnd += Math.max(0, Number(p.estimatedCost) || 0);
+    } else {
+      stops.push({
+        stopOrder: stops.length + 1,
+        slug: meta.slug,
+        name: meta.name,
+        lat: meta.lat,
+        lng: meta.lng,
+        activities: [p.title],
+        stopBudgetVnd: Math.max(0, Number(p.estimatedCost) || 0),
+      });
+    }
+  }
+
+  let totalDistanceKm = 0;
+  const legs = [];
+  for (let i = 1; i < stops.length; i += 1) {
+    const from = stops[i - 1];
+    const to = stops[i];
+    const km = haversineKm(from.lat, from.lng, to.lat, to.lng);
+    totalDistanceKm += km;
+    legs.push({ from: from.name, to: to.name, distanceKm: km });
+  }
+
+  return {
+    stops,
+    legs,
+    totalDistanceKm: Math.round(totalDistanceKm * 10) / 10,
+  };
+}
+
+/**
+ * BR-13: Computes Splitwise-style group per-person expenditure & contingency reserve buffer.
+ */
+export function computeGroupBudgetSplit(totalBudgetVnd, memberCount = 1, contingencyPct = 0) {
+  const baseTotalVnd = Math.max(0, Math.round(Number(totalBudgetVnd) || 0));
+  const members = Math.min(50, Math.max(1, Math.round(Number(memberCount) || 1)));
+  const bufferPct = Math.min(50, Math.max(0, Math.round(Number(contingencyPct) || 0)));
+
+  const contingencyVnd = Math.round(baseTotalVnd * (bufferPct / 100));
+  const grandTotalVnd = baseTotalVnd + contingencyVnd;
+  const perPersonVnd = Math.ceil(grandTotalVnd / members);
+
+  return {
+    baseTotalVnd,
+    memberCount: members,
+    contingencyPct: bufferPct,
+    contingencyVnd,
+    grandTotalVnd,
+    perPersonVnd,
+  };
+}
+
+/**
+ * BR-14: Generates a context-aware Smart Packing Checklist tailored to active destinations & categories.
+ */
+export function generateSmartPackingList(plans) {
+  const safePlans = Array.isArray(plans) ? plans : [];
+  const destSet = new Set(safePlans.map((p) => p?.destination));
+  const catSet = new Set(safePlans.map((p) => p?.category));
+
+  const items = [
+    { id: 'pk_id_docs', group: 'Giấy tờ & Tài chính', label: 'CCCD / Hộ chiếu & mã đặt vé/khách sạn offline' },
+    { id: 'pk_powerbank', group: 'Thiết bị điện tử', label: 'Sạc dự phòng <=20.000mAh & cáp sạc đa năng' },
+    { id: 'pk_meds', group: 'Y tế cá nhân', label: 'Thuốc tiêu hóa, say tàu xe & băng cá nhân' },
+    { id: 'pk_cash_qr', group: 'Giấy tờ & Tài chính', label: 'Tiền mặt mệnh giá nhỏ & ứng dụng ngân hàng quét QR' },
+  ];
+
+  if (destSet.has('halong') || destSet.has('phuquoc') || destSet.has('danang')) {
+    items.push(
+      { id: 'pk_sunscreen', group: 'Biển & Đảo', label: 'Kem chống nắng SPF50+, kính râm UV400 & mũ rộng vành' },
+      { id: 'pk_swim_bag', group: 'Biển & Đảo', label: 'Đồ bơi & túi chống nước bảo vệ điện thoại khi đi tàu/cano' }
+    );
+  }
+  if (destSet.has('sapa')) {
+    items.push(
+      { id: 'pk_warm_jacket', group: 'Cao nguyên & Săn mây', label: 'Áo khoác gió / giữ nhiệt chống sương lạnh vùng cao' },
+      { id: 'pk_trek_shoes', group: 'Cao nguyên & Săn mây', label: 'Giày thể thao/trekking đế bám tốt chống trơn trượt' }
+    );
+  }
+  if (destSet.has('hoian') || destSet.has('ninhbinh')) {
+    items.push(
+      { id: 'pk_modest_wear', group: 'Di sản & Tâm linh', label: 'Trang phục lịch sự viếng đền chùa / phố cổ' },
+      { id: 'pk_walk_sandals', group: 'Di sản & Tâm linh', label: 'Giày bệt êm chân đi bộ phố cổ & leo bậc đá Hang Múa' }
+    );
+  }
+  if (catSet.has('activity')) {
+    items.push({ id: 'pk_quickdry', group: 'Vận động ngoài trời', label: 'Khăn thể thao nhanh khô & bình nước cá nhân' });
+  }
+
+  return items;
+}
+
+/**
+ * BR-15: URL-Safe UTF-8 Base64 Codec for Zero-Backend Collaborative Trip Sharing (?share=<token>).
+ */
+function bytesToBase64Url(bytes) {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  const b64 = typeof btoa === 'function' ? btoa(binary) : Buffer.from(bytes).toString('base64');
+  return b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function base64UrlToBytes(token) {
+  const b64 = String(token).replace(/-/g, '+').replace(/_/g, '/');
+  const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
+  if (typeof atob === 'function') {
+    const binary = atob(padded);
+    const out = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) out[i] = binary.charCodeAt(i);
+    return out;
+  }
+  return new Uint8Array(Buffer.from(padded, 'base64'));
+}
+
+export function encodeShareableTrip(plans, budgetCapVnd = 10_000_000, memberCount = 1) {
+  const safePlans = (Array.isArray(plans) ? plans : []).slice(0, 60);
+  const compact = {
+    v: 4,
+    cap: Math.max(0, Math.round(Number(budgetCapVnd) || 0)),
+    m: Math.min(50, Math.max(1, Math.round(Number(memberCount) || 1))),
+    p: safePlans.map((item) => [
+      item.title,
+      item.destination || 'other',
+      item.category || 'sightseeing',
+      item.deadline,
+      item.priority || 'medium',
+      Math.max(0, Math.round(Number(item.estimatedCost) || 0)),
+      item.description || '',
+      item.status === 'done' ? 1 : 0,
+    ]),
+  };
+  const bytes = new TextEncoder().encode(JSON.stringify(compact));
+  return bytesToBase64Url(bytes);
+}
+
+export function decodeShareableTrip(token) {
+  if (typeof token !== 'string' || !token.trim() || token.length > 16_000) {
+    return { valid: false, error: 'INVALID_SHARE_TOKEN', message: 'Liên kết chia sẻ không hợp lệ.' };
+  }
+  try {
+    const jsonStr = new TextDecoder().decode(base64UrlToBytes(token.trim()));
+    const parsed = JSON.parse(jsonStr);
+    if (!parsed || !Array.isArray(parsed.p) || parsed.p.length === 0 || parsed.p.length > 60) {
+      return { valid: false, error: 'INVALID_SHARE_SCHEMA', message: 'Dữ liệu liên kết chia sẻ không đúng chuẩn.' };
+    }
+    const items = [];
+    for (let i = 0; i < parsed.p.length; i += 1) {
+      const row = parsed.p[i];
+      if (!Array.isArray(row) || row.length < 6) {
+        return { valid: false, error: 'INVALID_SHARE_ROW', message: 'Mục lịch trình trong liên kết bị hỏng.' };
+      }
+      const check = validatePlanInput(
+        {
+          id: `shared_${i + 1}_${Date.now()}`,
+          title: row[0],
+          destination: row[1],
+          category: row[2],
+          deadline: row[3],
+          priority: row[4],
+          estimatedCost: row[5],
+          description: row[6] || '',
+          status: row[7] === 1 ? 'done' : 'pending',
+        },
+        { allowPastDate: true }
+      );
+      if (!check.valid) {
+        return { valid: false, error: 'INVALID_SHARED_ITEM', message: check.message };
+      }
+      items.push(check.item);
+    }
+    const cap = Number.isFinite(Number(parsed.cap)) && Number(parsed.cap) >= 0 ? Math.round(Number(parsed.cap)) : 10_000_000;
+    const members = Math.min(50, Math.max(1, Math.round(Number(parsed.m) || 1)));
+    return { valid: true, items, budgetCapVnd: cap, memberCount: members };
+  } catch (_) {
+    return { valid: false, error: 'INVALID_SHARE_TOKEN', message: 'Không thể giải mã liên kết chia sẻ.' };
+  }
+}
+
+/**
+ * BR-16: Multi-Criteria Smart Destination Recommender & Curated Itinerary Templates.
+ */
+export function recommendDestinations({ maxBudgetVnd = 10_000_000, days = 3, style = 'all' } = {}) {
+  const budget = Math.max(0, Number(maxBudgetVnd) || 0);
+  const numDays = Math.max(1, Number(days) || 3);
+
+  return Object.values(DESTINATION_CATALOG)
+    .filter((d) => {
+      if (d.minBudgetVnd > budget) return false;
+      if (style !== 'all' && !d.styles.includes(style)) return false;
+      return true;
+    })
+    .map((d) => {
+      const [minD, maxD] = d.idealDays;
+      const dayScore = numDays >= minD && numDays <= maxD ? 30 : 15;
+      const budgetHeadroom = Math.min(25, Math.round(((budget - d.minBudgetVnd) / Math.max(1, d.minBudgetVnd)) * 20));
+      return {
+        ...d,
+        matchScore: Math.min(99, 45 + dayScore + budgetHeadroom),
+      };
+    })
+    .sort((a, b) => b.matchScore - a.matchScore);
+}
+
+export function interpretWeatherCode(wmoCode, tempC = 26, rainProb = 15) {
+  const code = Number(wmoCode) || 0;
+  const temp = Math.round(Number(tempC) || 26);
+  const rain = Math.round(Number(rainProb) || 0);
+
+  let label = 'Nắng đẹp';
+  let icon = '☀️';
+  if (code >= 1 && code <= 3) {
+    label = 'Ít mây, dịu mát';
+    icon = '⛅';
+  } else if (code >= 45 && code <= 48) {
+    label = 'Sương mù nhẹ';
+    icon = '🌫️';
+  } else if (code >= 51 && code <= 67) {
+    label = 'Mưa nhỏ rải rác';
+    icon = '🌦️';
+  } else if (code >= 71) {
+    label = 'Mưa rào / Dông';
+    icon = '⛈️';
+  }
+
+  let advice = '✨ Thời tiết thuận lợi cho lịch trình tham quan ngoài trời.';
+  if (rain >= 55 || code >= 61) {
+    advice = '☔ Xác suất mưa cao — nên mang ô/áo mưa và ưu tiên điểm trong nhà.';
+  } else if (temp <= 18) {
+    advice = '🧥 Trời se lạnh — nhớ chuẩn bị áo khoác giữ nhiệt khi đi sáng sớm/tối.';
+  } else if (temp >= 32) {
+    advice = '🕶️ Nắng gắt — nhớ thoa kem chống nắng SPF50+ và mang nước điện giải.';
+  }
+
+  return { tempC: temp, rainProb: rain, label, icon, advice };
+}
+
+export const CURATED_TEMPLATES_META = {
+  central_heritage: {
+    key: 'central_heritage',
+    name: '🏛️ Đà Nẵng – Hội An 4N3Đ',
+    budgetCapVnd: 6_500_000,
+    summary: 'Biển Mỹ Khê, Bán đảo Sơn Trà, Phố cổ Hội An & Rừng dừa Bảy Mẫu',
+  },
+  north_wonders: {
+    key: 'north_wonders',
+    name: '🚢 Hạ Long – Ninh Bình 3N2Đ',
+    budgetCapVnd: 5_800_000,
+    summary: 'Du thuyền Di sản Vịnh Hạ Long, Hang Sửng Sốt, Tràng An & Hang Múa',
+  },
+  northwest_clouds: {
+    key: 'northwest_clouds',
+    name: '🏔️ Sa Pa Săn Mây 3N2Đ',
+    budgetCapVnd: 4_900_000,
+    summary: 'Đỉnh Fansipan 3.143m, Bản Cát Cát, Đèo Ô Quy Hồ & Lẩu cá tầm',
+  },
+  pearl_island: {
+    key: 'pearl_island',
+    name: '🏝️ Phú Quốc Đảo Ngọc 4N3Đ',
+    budgetCapVnd: 8_500_000,
+    summary: 'Bãi Sao, Cáp treo Hòn Thơm, Lặn san hô Nam Đảo & Sunset Town',
+  },
+  cross_vietnam: {
+    key: 'cross_vietnam',
+    name: '🇻🇳 Xuyên Việt Tinh Hoa',
+    budgetCapVnd: 10_000_000,
+    summary: 'Hành trình 5 điểm đến biểu tượng Bắc – Trung – Nam',
+  },
+};
+
+export function getCuratedTemplatePlans(templateKey, anchorYear = new Date().getFullYear() + 1) {
+  if (templateKey === 'central_heritage') {
+    return {
+      budgetCapVnd: 6_500_000,
+      plans: [
+        { id: 'tpl_ch_1', title: 'Đón bình minh Biển Mỹ Khê & thưởng thức Mì Quảng ếch', destination: 'danang', category: 'food', deadline: `${anchorYear}-06-10T07:30`, priority: 'high', estimatedCost: 180000, description: 'Tắm biển sớm và ăn sáng đặc sản miền Trung.', status: 'done' },
+        { id: 'tpl_ch_2', title: 'Viếng Chùa Linh Ứng Bán đảo Sơn Trà & ngắm Cầu Rồng', destination: 'danang', category: 'sightseeing', deadline: `${anchorYear}-06-10T16:00`, priority: 'high', estimatedCost: 350000, description: 'Di chuyển xe máy ven biển Hoàng Sa.', status: 'pending' },
+        { id: 'tpl_ch_3', title: 'Cáp treo Bà Nà Hills & check-in Cầu Vàng săn mây', destination: 'danang', category: 'activity', deadline: `${anchorYear}-06-11T08:00`, priority: 'high', estimatedCost: 1250000, description: 'Bao gồm vé cáp treo khứ hồi + buffet trưa.', status: 'pending' },
+        { id: 'tpl_ch_4', title: 'Nhận phòng Boutique Homestay Phố cổ Hội An (2 đêm)', destination: 'hoian', category: 'stay', deadline: `${anchorYear}-06-11T15:30`, priority: 'medium', estimatedCost: 1900000, description: 'Có xe đạp miễn phí dạo phố cổ.', status: 'pending' },
+        { id: 'tpl_ch_5', title: 'Thuyền thúng Rừng dừa Bảy Mẫu & thả hoa đăng sông Hoài', destination: 'hoian', category: 'activity', deadline: `${anchorYear}-06-12T15:30`, priority: 'high', estimatedCost: 650000, description: 'Ăn tối Cao Lầu & Bánh mì Phượng.', status: 'pending' },
+      ],
+    };
+  }
+  if (templateKey === 'north_wonders') {
+    return {
+      budgetCapVnd: 5_800_000,
+      plans: [
+        { id: 'tpl_nw_1', title: 'Xe Limousine Hà Nội – Cảng Tuần Châu khứ hồi', destination: 'halong', category: 'transport', deadline: `${anchorYear}-05-14T08:00`, priority: 'high', estimatedCost: 650000, description: 'Đón tận nơi khu Phố Cổ.', status: 'done' },
+        { id: 'tpl_nw_2', title: 'Du thuyền Vịnh Hạ Long – Hang Sửng Sốt & Kayak Hang Luồn', destination: 'halong', category: 'stay', deadline: `${anchorYear}-05-14T12:00`, priority: 'high', estimatedCost: 2650000, description: 'Trọn gói phòng cabin vịnh + 3 bữa hải sản.', status: 'pending' },
+        { id: 'tpl_nw_3', title: 'Tham quan Bảo tàng Quảng Ninh & ăn Chả mực giã tay', destination: 'halong', category: 'food', deadline: `${anchorYear}-05-15T11:30`, priority: 'medium', estimatedCost: 420000, description: 'Check-in kiến trúc kính đen bên bờ vịnh.', status: 'pending' },
+        { id: 'tpl_nw_4', title: 'Đò chèo Quần thể Di sản Tràng An tuyến 3 hang động', destination: 'ninhbinh', category: 'sightseeing', deadline: `${anchorYear}-05-16T08:30`, priority: 'high', estimatedCost: 500000, description: 'Mang nón lá và nước uống.', status: 'pending' },
+        { id: 'tpl_nw_5', title: 'Chinh phục 486 bậc đá Đỉnh Ngọa Long Hang Múa & Dê núi', destination: 'ninhbinh', category: 'activity', deadline: `${anchorYear}-05-16T15:30`, priority: 'high', estimatedCost: 580000, description: 'Ngắm hoàng hôn xuống cánh đồng Tam Cốc.', status: 'pending' },
+      ],
+    };
+  }
+  if (templateKey === 'northwest_clouds') {
+    return {
+      budgetCapVnd: 4_900_000,
+      plans: [
+        { id: 'tpl_sp_1', title: 'Xe cabin đôi Hà Nội – Thị trấn Sa Pa khứ hồi', destination: 'sapa', category: 'transport', deadline: `${anchorYear}-10-08T06:30`, priority: 'high', estimatedCost: 750000, description: 'Chạy cao tốc Nội Bài – Lào Cai êm ái.', status: 'done' },
+        { id: 'tpl_sp_2', title: 'Bản cổ Cát Cát & thuê trang phục thổ cẩm H’Mông', destination: 'sapa', category: 'sightseeing', deadline: `${anchorYear}-10-08T14:30`, priority: 'medium', estimatedCost: 380000, description: 'Đi giày thể thao đế mềm dễ leo dốc.', status: 'pending' },
+        { id: 'tpl_sp_3', title: 'Cáp treo Chinh phục Đỉnh Fansipan 3.143m – Nóc nhà Đông Dương', destination: 'sapa', category: 'activity', deadline: `${anchorYear}-10-09T08:00`, priority: 'high', estimatedCost: 1150000, description: 'Mặc áo giữ nhiệt và mang găng tay ấm.', status: 'pending' },
+        { id: 'tpl_sp_4', title: 'Săn hoàng hôn Đèo Ô Quy Hồ & thưởng thức Lẩu cá tầm', destination: 'sapa', category: 'food', deadline: `${anchorYear}-10-09T16:30`, priority: 'high', estimatedCost: 680000, description: 'Ngắm biển mây Tứ đại đỉnh đèo.', status: 'pending' },
+        { id: 'tpl_sp_5', title: 'Homestay view thung lũng ruộng bậc thang Tả Van (2 đêm)', destination: 'sapa', category: 'stay', deadline: `${anchorYear}-10-08T13:00`, priority: 'medium', estimatedCost: 1450000, description: 'Bao gồm tắm lá thuốc người Dao Đỏ.', status: 'pending' },
+      ],
+    };
+  }
+  if (templateKey === 'pearl_island') {
+    return {
+      budgetCapVnd: 8_500_000,
+      plans: [
+        { id: 'tpl_pq_1', title: 'Vé máy bay khứ hồi & xe đón Sân bay Quốc tế Phú Quốc', destination: 'phuquoc', category: 'transport', deadline: `${anchorYear}-12-04T09:00`, priority: 'high', estimatedCost: 2400000, description: 'Check-in online trước 24h.', status: 'done' },
+        { id: 'tpl_pq_2', title: 'Resort ven biển Dương Đông / Bãi Sao (3 đêm)', destination: 'phuquoc', category: 'stay', deadline: `${anchorYear}-12-04T14:00`, priority: 'high', estimatedCost: 3100000, description: 'Bao gồm buffet sáng hướng biển.', status: 'pending' },
+        { id: 'tpl_pq_3', title: 'Tour Cano 3 đảo Nam Đảo & lặn ngắm san hô Hòn Gầm Ghì', destination: 'phuquoc', category: 'activity', deadline: `${anchorYear}-12-05T08:30`, priority: 'high', estimatedCost: 950000, description: 'Chụp ảnh SUP & ăn trưa hải sản trên đảo.', status: 'pending' },
+        { id: 'tpl_pq_4', title: 'Cáp treo vượt biển Hòn Thơm & ngắm hoàng hôn Cầu Hôn', destination: 'phuquoc', category: 'sightseeing', deadline: `${anchorYear}-12-06T14:30`, priority: 'high', estimatedCost: 850000, description: 'Canh mặt trời lặn lúc 17:15 tại Sunset Town.', status: 'pending' },
+        { id: 'tpl_pq_5', title: 'Bún quậy Kiến Xây & chợ đêm hải sản Dương Đông', destination: 'phuquoc', category: 'food', deadline: `${anchorYear}-12-06T19:30`, priority: 'medium', estimatedCost: 550000, description: 'Thử nhum biển nướng mỡ hành và gỏi cá trích.', status: 'pending' },
+      ],
+    };
+  }
+  return {
+    budgetCapVnd: 10_000_000,
+    plans: getDefaultDemoPlans(anchorYear),
+  };
+}

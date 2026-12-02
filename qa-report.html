@@ -187,11 +187,11 @@
     </div>
     <h1>Trung Tâm Kiểm Định Chất Lượng (QA) & Phân Tích Nghiệp Vụ (BA)</h1>
     <p>
-      Trang kỹ thuật tương tác trực tiếp minh chứng quy trình <strong>Kiểm thử Chức năng & Phi chức năng (Functional / Security / Performance QA)</strong> và <strong>Phân tích Nghiệp vụ (Business Analysis)</strong> áp dụng cho hệ thống <em>Vietnam Travel Discovery & Smart Trip/Budget Planner v3.0</em>.
+      Trang kỹ thuật tương tác trực tiếp minh chứng quy trình <strong>Kiểm thử Chức năng, Địa lý, Bảo mật & Hiệu năng (ISTQB / Playwright E2E)</strong> và <strong>Phân tích Nghiệp vụ (Business Analysis)</strong> áp dụng cho hệ thống <em>Vietnam Travel Discovery & Smart Trip/Budget Planner v4.0</em>.
     </p>
     <div style="display: flex; gap: 0.85rem; justify-content: center; flex-wrap: wrap;">
       <button type="button" id="btn-run-live-tests" class="btn-primary" style="background: linear-gradient(135deg, #10b981, #059669);">
-        <i class="fas fa-play"></i> &nbsp;Chạy Trực Tiếp 15 Ca Kiểm Thử Trên Trình Duyệt
+        <i class="fas fa-play"></i> &nbsp;Chạy Trực Tiếp 18 Ca Kiểm Thử Trên Trình Duyệt
       </button>
       <a href="planner.html" class="btn-primary" style="background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.4);">
         Mở Bảng Smart Planner &nbsp;<i class="fas fa-external-link-alt"></i>
@@ -206,13 +206,13 @@
         <div>
           <h2 style="font-size: 1.45rem;"><i class="fas fa-bolt" style="color: #10b981;"></i> 1. Live Browser QA Assertion Runner (Thực thi trực tiếp <code>planner-core.mjs</code>)</h2>
           <p style="color: var(--text-muted); font-size: 0.93rem; margin-top: 4px;">
-            Nạp trực tiếp module nghiệp vụ thật của ứng dụng và kiểm chứng 15 kịch bản Giá trị biên (BVA), Phân vùng tương đương (EP), Bảng quyết định (Decision Table), Schema JSON & Bảo mật XSS/CSV ngay trên trình duyệt của bạn.
+            Nạp trực tiếp module nghiệp vụ thật của ứng dụng và kiểm chứng 18 kịch bản BVA, EP, Decision Table, Chia tiền nhóm, Haversine, Share URL & Bảo mật XSS/CSV ngay trên trình duyệt.
           </p>
         </div>
         <div class="region-chips" id="qa-filter-chips">
-          <button type="button" class="chip-btn active" data-qafilter="all">Tất cả (15)</button>
-          <button type="button" class="chip-btn" data-qafilter="BVA">BVA Biên (4)</button>
-          <button type="button" class="chip-btn" data-qafilter="EP">EP Phân vùng (4)</button>
+          <button type="button" class="chip-btn active" data-qafilter="all">Tất cả (18)</button>
+          <button type="button" class="chip-btn" data-qafilter="BVA">BVA Biên (5)</button>
+          <button type="button" class="chip-btn" data-qafilter="EP">EP Phân vùng (6)</button>
           <button type="button" class="chip-btn" data-qafilter="DT/State">Decision & State (4)</button>
           <button type="button" class="chip-btn" data-qafilter="Security">Security XSS/CSV/JSON (3)</button>
         </div>
@@ -221,7 +221,7 @@
       <div class="qa-scoreboard">
         <div class="qa-score-box">
           <div class="kpi-label">Kết quả thực thi</div>
-          <div class="qa-score-num" id="live-pass-summary">0 / 15 PASS</div>
+          <div class="qa-score-num" id="live-pass-summary">0 / 18 PASS</div>
         </div>
         <div class="qa-score-box">
           <div class="kpi-label">Tỷ lệ đạt (Pass Rate)</div>
@@ -233,7 +233,7 @@
         </div>
         <div class="qa-score-box">
           <div class="kpi-label">Phạm vi bao phủ quy tắc</div>
-          <div class="qa-score-num">BR-01 &rarr; BR-11</div>
+          <div class="qa-score-num">BR-01 &rarr; BR-16</div>
         </div>
       </div>
 
@@ -426,6 +426,12 @@
       parseAndValidatePlansJson,
       buildPlansCsv,
       getDefaultDemoPlans,
+      computeItineraryRoute,
+      computeGroupBudgetSplit,
+      generateSmartPackingList,
+      encodeShareableTrip,
+      decodeShareableTrip,
+      recommendDestinations,
     } from './assets/js/planner-core.mjs';
 
     const FIXED_NOW = new Date('2026-06-01T08:00:00Z');
@@ -628,6 +634,45 @@
           const restored = parseAndValidatePlansJson(jsonText);
           const ok = restored.valid && restored.items.length === 5 && restored.budgetCapVnd === 8_500_000;
           return { ok, actual: `Restored ${restored.items.length}/5 items | budgetCap=${restored.budgetCapVnd?.toLocaleString('vi-VN')}đ` };
+        },
+      },
+      {
+        id: 'BVA-05',
+        group: 'BVA',
+        rule: 'BR-13',
+        desc: 'Chia tiền nhóm Splitwise + Quỹ dự phòng (1..50 người, kẹp biên 0..50%) & làm tròn trần',
+        run: () => {
+          const s = computeGroupBudgetSplit(7_570_000, 3, 10);
+          const clampZero = computeGroupBudgetSplit(1_000_000, 0, -5);
+          const ok = s.contingencyVnd === 757_000 && s.grandTotalVnd === 8_327_000 && s.perPersonVnd === 2_775_667 && clampZero.memberCount === 1;
+          return { ok, actual: `7.57M + 10% ÷ 3 = ${s.perPersonVnd.toLocaleString('vi-VN')}đ/người` };
+        },
+      },
+      {
+        id: 'EP-05',
+        group: 'EP',
+        rule: 'BR-12, BR-14',
+        desc: 'Đo khoảng cách Haversine giữa các chặng & Tự sinh Checklist hành lý theo vùng biển/núi',
+        run: () => {
+          const demo = getDefaultDemoPlans(2027);
+          const route = computeItineraryRoute(demo);
+          const packing = generateSmartPackingList(demo);
+          const ok = route.stops.length === 5 && route.totalDistanceKm > 2000 && packing.some((x) => x.id === 'pk_warm_jacket') && packing.some((x) => x.id === 'pk_swim_bag');
+          return { ok, actual: `${route.stops.length} điểm dừng • ${route.totalDistanceKm} km | ${packing.length} vật dụng hành lý` };
+        },
+      },
+      {
+        id: 'EP-06',
+        group: 'EP',
+        rule: 'BR-15, BR-16',
+        desc: 'Mã hóa/Giải mã Shareable URL UTF-8 không mất dấu & Chấm điểm Gợi ý Điểm đến theo ngân sách',
+        run: () => {
+          const demo = getDefaultDemoPlans(2027);
+          const token = encodeShareableTrip(demo, 9_500_000, 4);
+          const decoded = decodeShareableTrip(token);
+          const recs = recommendDestinations({ maxBudgetVnd: 2_500_000, days: 3, style: 'mountain' });
+          const ok = decoded.valid && decoded.items[0].title === demo[0].title && decoded.memberCount === 4 && recs.length >= 2;
+          return { ok, actual: `URL token ${token.length} chars (Round-trip OK) | ${recs.length} điểm núi ≤2.5M` };
         },
       },
     ];

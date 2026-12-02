@@ -15,6 +15,17 @@ import {
   parseAndValidatePlansJson,
   buildPlansCsv,
   getDefaultDemoPlans,
+  DESTINATION_CATALOG,
+  haversineKm,
+  computeItineraryRoute,
+  computeGroupBudgetSplit,
+  generateSmartPackingList,
+  encodeShareableTrip,
+  decodeShareableTrip,
+  recommendDestinations,
+  interpretWeatherCode,
+  CURATED_TEMPLATES_META,
+  getCuratedTemplatePlans,
 } from '../assets/js/planner-core.mjs';
 
 const FIXED_NOW = new Date('2026-06-01T08:00:00Z');
@@ -263,4 +274,104 @@ test('TC-TRV-15: serializePlansBackup & parseAndValidatePlansJson enforce strict
   assert.equal(restored.items.length, 2);
   assert.notEqual(restored.items[0].id, restored.items[1].id);
   assert.equal(restored.budgetCapVnd, 9_200_000);
+});
+
+test('TC-TRV-16: haversineKm & computeItineraryRoute aggregate consecutive stops and multi-city leg distances', () => {
+  assert.equal(haversineKm(20.9101, 107.1839, 20.9101, 107.1839), 0);
+  const dnToHa = haversineKm(
+    DESTINATION_CATALOG.danang.lat,
+    DESTINATION_CATALOG.danang.lng,
+    DESTINATION_CATALOG.hoian.lat,
+    DESTINATION_CATALOG.hoian.lng
+  );
+  assert.ok(dnToHa > 20 && dnToHa < 35, `Expected Da Nang -> Hoi An ~24km, got ${dnToHa}`);
+
+  const route = computeItineraryRoute([
+    { title: 'Stop 1', destination: 'halong', deadline: '2027-04-18T08:00', estimatedCost: 500000 },
+    { title: 'Stop 1b (merge same city)', destination: 'halong', deadline: '2027-04-18T14:00', estimatedCost: 300000 },
+    { title: 'Stop 2', destination: 'hoian', deadline: '2027-04-20T09:00', estimatedCost: 700000 },
+    { title: 'Ignored Unknown', destination: 'other', deadline: '2027-04-21T09:00', estimatedCost: 100000 },
+  ]);
+  assert.equal(route.stops.length, 2);
+  assert.equal(route.stops[0].stopBudgetVnd, 800000);
+  assert.equal(route.stops[0].activities.length, 2);
+  assert.equal(route.legs.length, 1);
+  assert.ok(route.totalDistanceKm > 500);
+  assert.deepEqual(computeItineraryRoute([]), { stops: [], legs: [], totalDistanceKm: 0 });
+});
+
+test('TC-TRV-17: computeGroupBudgetSplit handles contingency %, per-person ceiling rounding & member bounds', () => {
+  const split = computeGroupBudgetSplit(7_570_000, 3, 10);
+  assert.equal(split.baseTotalVnd, 7_570_000);
+  assert.equal(split.memberCount, 3);
+  assert.equal(split.contingencyPct, 10);
+  assert.equal(split.contingencyVnd, 757_000);
+  assert.equal(split.grandTotalVnd, 8_327_000);
+  assert.equal(split.perPersonVnd, 2_775_667);
+
+  const clamped = computeGroupBudgetSplit(-500, 999, 999);
+  assert.equal(clamped.baseTotalVnd, 0);
+  assert.equal(clamped.memberCount, 50);
+  assert.equal(clamped.contingencyPct, 50);
+  assert.equal(clamped.perPersonVnd, 0);
+});
+
+test('TC-TRV-18: generateSmartPackingList adapts dynamically across sea, alpine, heritage & outdoor categories', () => {
+  const baseOnly = generateSmartPackingList([{ destination: 'other', category: 'stay' }]);
+  assert.equal(baseOnly.length, 4);
+
+  const fullTrip = generateSmartPackingList([
+    { destination: 'phuquoc', category: 'activity' },
+    { destination: 'sapa', category: 'sightseeing' },
+    { destination: 'ninhbinh', category: 'food' },
+  ]);
+  const ids = new Set(fullTrip.map((i) => i.id));
+  assert.ok(ids.has('pk_sunscreen') && ids.has('pk_swim_bag'));
+  assert.ok(ids.has('pk_warm_jacket') && ids.has('pk_trek_shoes'));
+  assert.ok(ids.has('pk_modest_wear') && ids.has('pk_walk_sandals'));
+  assert.ok(ids.has('pk_quickdry'));
+});
+
+test('TC-TRV-19: encodeShareableTrip & decodeShareableTrip preserve Vietnamese UTF-8 and reject tampered tokens', () => {
+  const demo = getDefaultDemoPlans(2027);
+  const token = encodeShareableTrip(demo, 9_250_000, 4);
+  assert.match(token, /^[A-Za-z0-9_-]+$/);
+
+  const decoded = decodeShareableTrip(token);
+  assert.equal(decoded.valid, true);
+  assert.equal(decoded.items.length, 5);
+  assert.equal(decoded.budgetCapVnd, 9_250_000);
+  assert.equal(decoded.memberCount, 4);
+  assert.equal(decoded.items[1].title, demo[1].title);
+
+  assert.equal(decodeShareableTrip('').valid, false);
+  assert.equal(decodeShareableTrip('not_valid_base64!@#').valid, false);
+
+  // Valid JSON structure but negative cost row inside share token
+  const evilPayload = Buffer.from(
+    JSON.stringify({ v: 4, cap: 1000, m: 1, p: [['Tampered', 'halong', 'food', '2028-01-01T10:00', 'high', -100, '', 0]] }),
+    'utf-8'
+  ).toString('base64url');
+  assert.equal(decodeShareableTrip(evilPayload).valid, false);
+});
+
+test('TC-TRV-20: recommendDestinations, interpretWeatherCode & all curated templates work consistently', () => {
+  const mountainRecs = recommendDestinations({ maxBudgetVnd: 2_500_000, days: 3, style: 'mountain' });
+  assert.ok(mountainRecs.some((d) => d.slug === 'sapa'));
+  assert.ok(mountainRecs.some((d) => d.slug === 'ninhbinh'));
+  assert.ok(mountainRecs.every((d) => d.minBudgetVnd <= 2_500_000 && d.matchScore <= 99));
+
+  assert.equal(interpretWeatherCode(0, 26, 10).icon, '☀️');
+  assert.equal(interpretWeatherCode(2, 16, 20).icon, '⛅');
+  assert.match(interpretWeatherCode(2, 16, 20).advice, /áo khoác/);
+  assert.equal(interpretWeatherCode(45, 22, 20).icon, '🌫️');
+  assert.equal(interpretWeatherCode(61, 25, 80).icon, '🌦️');
+  assert.match(interpretWeatherCode(95, 33, 10).advice, /Mưa|mưa/);
+  assert.match(interpretWeatherCode(0, 34, 10).advice, /kem chống nắng/);
+
+  for (const key of Object.keys(CURATED_TEMPLATES_META)) {
+    const tpl = getCuratedTemplatePlans(key, 2027);
+    assert.ok(tpl.budgetCapVnd >= 4_900_000);
+    assert.equal(tpl.plans.length, 5);
+  }
 });

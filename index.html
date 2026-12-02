@@ -4,9 +4,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Khám Phá Việt Nam | Cổng Du Lịch & Lập Kế Hoạch Chuyến Đi Thông Minh</title>
+  <title>Khám Phá Việt Nam | Bản Đồ Di Sản, Thời Tiết Thực & Lập Lịch Trình Thông Minh</title>
   <link rel="stylesheet" href="assets/css/style.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 
 <body class="home-page">
@@ -15,6 +16,7 @@
     <a href="index.html" class="nav-logo">Vietnam Travel ✈️</a>
     <div class="nav-links">
       <a href="index.html" class="active">Trang chủ</a>
+      <a href="#explorer-hub">Bản đồ & Gợi ý</a>
       <a href="#destinations">Điểm đến</a>
       <a href="planner.html">Lập kế hoạch & Ngân sách</a>
       <a href="#contact">Tư vấn</a>
@@ -26,16 +28,16 @@
   <header class="hero">
     <div class="hero-content">
       <div class="hero-eyebrow">
-        <i class="fas fa-sparkles"></i> Cẩm Nang Di Sản Ba Miền & Quản Trị Ngân Sách Chuyến Đi v2.5
+        <i class="fas fa-compass"></i> Nền Tảng Bản Đồ Du Lịch, Thời Tiết Live & Quản Trị Chuyến Đi v4.0
       </div>
       <h1>Khám Phá Vẻ Đẹp Việt Nam</h1>
-      <p>Trải nghiệm liền mạch từ tra cứu 36 địa danh biểu tượng Bắc – Trung – Nam đến thiết kế lịch trình thông minh, kiểm soát trần chi tiêu & cảnh báo trùng khung giờ theo thời gian thực.</p>
+      <p>Hệ sinh thái lập kế hoạch chuyến đi toàn diện: Bản đồ tương tác 6 vùng di sản, thời tiết thực tế theo giờ, gợi ý lịch trình theo ngân sách, chia tiền nhóm & kiểm soát chi tiêu thông minh.</p>
       <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
-        <a href="#destinations" class="btn-primary">
-          Khám phá điểm đến &nbsp;<i class="fas fa-compass"></i>
+        <a href="#explorer-hub" class="btn-primary">
+          Tư vấn chọn điểm đến &nbsp;<i class="fas fa-map-marked-alt"></i>
         </a>
         <a href="planner.html" class="btn-primary" style="background: rgba(255,255,255,0.18); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.5);">
-          Mở Smart Planner &nbsp;<i class="fas fa-chart-pie"></i>
+          Mở Smart Planner &nbsp;<i class="fas fa-route"></i>
         </a>
         <a href="qa-report.html" class="btn-primary" style="background: rgba(16,185,129,0.28); backdrop-filter: blur(10px); border: 1px solid rgba(110,231,183,0.65);">
           Xem QA & BA Live Hub &nbsp;<i class="fas fa-shield-alt"></i>
@@ -44,30 +46,80 @@
 
       <div class="hero-stats-ribbon" aria-label="Thông số nổi bật hệ thống">
         <div class="hero-stat-item">
-          <div class="hero-stat-num">6 Vùng Di Sản</div>
-          <div class="hero-stat-lbl">Bắc • Trung • Nam</div>
+          <div class="hero-stat-num">Bản Đồ Live</div>
+          <div class="hero-stat-lbl">Định vị & đo quãng đường km</div>
         </div>
         <div class="hero-stat-item">
-          <div class="hero-stat-num">36 Địa Danh</div>
-          <div class="hero-stat-lbl">Deep-link 1 chạm vào lịch trình</div>
+          <div class="hero-stat-num">Thời Tiết Thực</div>
+          <div class="hero-stat-lbl">Open-Meteo 6 vùng & lời khuyên</div>
         </div>
         <div class="hero-stat-item">
-          <div class="hero-stat-num">Full CRUD + KPI</div>
-          <div class="hero-stat-lbl">Cảnh báo trần ngân sách & trùng giờ</div>
+          <div class="hero-stat-num">Chia Tiền Nhóm</div>
+          <div class="hero-stat-lbl">Trần ngân sách, Hành lý & Share Link</div>
         </div>
         <div class="hero-stat-item">
-          <div class="hero-stat-num">Playwright E2E</div>
-          <div class="hero-stat-lbl">Kiểm thử tự động chuẩn ISTQB</div>
+          <div class="hero-stat-num">Playwright CI</div>
+          <div class="hero-stat-lbl">100% Domain Coverage & E2E</div>
         </div>
       </div>
     </div>
   </header>
 
   <main>
-    <section id="destinations">
-      <h2 class="section-title">Điểm Đến Nổi Bật Ba Miền</h2>
+    <!-- Interactive Heritage Map + Smart Budget/Style Destination Recommender -->
+    <section id="explorer-hub" aria-label="Bản đồ di sản và Trợ lý gợi ý chuyến đi">
+      <h2 class="section-title">Bản Đồ Tương Tác & Trợ Lý Chọn Điểm Đến</h2>
+      <div class="explorer-hub-grid">
+        <div class="interactive-map-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.85rem;flex-wrap:wrap;gap:6px;">
+            <h3 style="font-size:1.15rem;margin:0;"><i class="fas fa-globe-asia" style="color:var(--accent);"></i> Bản Đồ 6 Vùng Di Sản Bắc – Trung – Nam</h3>
+            <span style="font-size:0.8rem;color:var(--text-muted);font-weight:600;">Nhấp vào ghim số để xem nhanh</span>
+          </div>
+          <div id="heritage-map" class="leaflet-map-box" role="region" aria-label="Bản đồ tương tác 6 điểm đến Việt Nam"></div>
+        </div>
 
-      <!-- Interactive Region Filter & Instant Search -->
+        <div class="smart-finder-card">
+          <h3 style="font-size:1.15rem;margin:0;"><i class="fas fa-sliders-h" style="color:var(--primary);"></i> Gợi Ý Điểm Đến Theo Túi Tiền & Sở Thích</h3>
+          <p style="font-size:0.86rem;color:var(--text-muted);margin-top:4px;">Chọn ngân sách, số ngày nghỉ và phong cách để hệ thống chấm điểm độ phù hợp kèm thời tiết hiện tại.</p>
+
+          <div class="finder-controls">
+            <div>
+              <label for="finder-budget" style="display:block;font-size:0.76rem;font-weight:700;color:var(--text-muted);margin-bottom:4px;">Ngân sách / người</label>
+              <select id="finder-budget">
+                <option value="2500000">Tiết kiệm (≤ 2.500.000đ)</option>
+                <option value="3500000">Phổ thông (≤ 3.500.000đ)</option>
+                <option value="5000000" selected>Thoải mái (≤ 5.000.000đ)</option>
+                <option value="10000000">Nghỉ dưỡng cao cấp (≤ 10M)</option>
+              </select>
+            </div>
+            <div>
+              <label for="finder-days" style="display:block;font-size:0.76rem;font-weight:700;color:var(--text-muted);margin-bottom:4px;">Quỹ thời gian</label>
+              <select id="finder-days">
+                <option value="2">2 ngày cuối tuần</option>
+                <option value="3" selected>3 ngày 2 đêm</option>
+                <option value="4">4–5 ngày</option>
+              </select>
+            </div>
+            <div>
+              <label for="finder-style" style="display:block;font-size:0.76rem;font-weight:700;color:var(--text-muted);margin-bottom:4px;">Phong cách</label>
+              <select id="finder-style">
+                <option value="all" selected>Tất cả phong cách</option>
+                <option value="beach">🏖️ Biển & Đảo</option>
+                <option value="heritage">🏛️ Di sản & Văn hóa</option>
+                <option value="mountain">🏔️ Săn mây & Núi</option>
+                <option value="resort">🍹 Nghỉ dưỡng Resort</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="finder-results" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="destinations">
+      <h2 class="section-title">Cẩm Nang Chi Tiết 6 Điểm Đến Biểu Tượng</h2>
+
       <div class="filter-bar-wrap">
         <div class="region-chips" role="group" aria-label="Lọc theo miền">
           <button type="button" class="chip-btn active" data-region="all">Tất cả (6)</button>
@@ -87,6 +139,7 @@
         <article class="card dest-card" data-region="north" data-keywords="vinh ha long quang ninh di san du thuyen bien dao" onclick="window.location.href='halong.html'" style="cursor: pointer;">
           <div class="card-img-wrapper">
             <span class="dest-badge-region">Miền Bắc • Di sản UNESCO</span>
+            <span class="dest-weather-pill" data-weather-slug="halong">⛅ 26°C</span>
             <img decoding="async" src="assets/img/halong.jpeg" alt="Vịnh Hạ Long - Di sản thiên nhiên thế giới">
           </div>
           <div class="card-content">
@@ -103,6 +156,7 @@
         <article class="card dest-card" data-region="central" data-keywords="pho co hoi an quang nam den long cao lau bien an bang" onclick="window.location.href='hoian.html'" style="cursor: pointer;">
           <div class="card-img-wrapper">
             <span class="dest-badge-region">Miền Trung • Phố cổ Di sản</span>
+            <span class="dest-weather-pill" data-weather-slug="hoian">☀️ 29°C</span>
             <img decoding="async" src="assets/img/hoian.jpg" alt="Phố cổ Hội An - Nét đẹp cổ kính">
           </div>
           <div class="card-content">
@@ -119,6 +173,7 @@
         <article class="card dest-card" data-region="north" data-keywords="sa pa lao cai fansipan san may ruong bac thang nui" onclick="window.location.href='sapa.html'" style="cursor: pointer;">
           <div class="card-img-wrapper">
             <span class="dest-badge-region">Miền Bắc • Cao nguyên Tây Bắc</span>
+            <span class="dest-weather-pill" data-weather-slug="sapa">⛅ 17°C</span>
             <img decoding="async" src="assets/img/sapa.jpg" alt="Sa Pa - Thị trấn trong sương">
           </div>
           <div class="card-content">
@@ -135,6 +190,7 @@
         <article class="card dest-card" data-region="south" data-keywords="phu quoc kien giang dao ngoc bien bai sao sunset town" onclick="window.location.href='phuquoc.html'" style="cursor: pointer;">
           <div class="card-img-wrapper">
             <span class="dest-badge-region">Miền Nam • Thiên đường Đảo Ngọc</span>
+            <span class="dest-weather-pill" data-weather-slug="phuquoc">⛅ 30°C</span>
             <img decoding="async" src="assets/img/phuquoc.avif" alt="Phú Quốc - Đảo Ngọc">
           </div>
           <div class="card-content">
@@ -151,6 +207,7 @@
         <article class="card dest-card" data-region="central" data-keywords="da nang bien my khe ba na hills cau vang son tra" onclick="window.location.href='danang.html'" style="cursor: pointer;">
           <div class="card-img-wrapper">
             <span class="dest-badge-region">Miền Trung • Thành phố Đáng sống</span>
+            <span class="dest-weather-pill" data-weather-slug="danang">⛅ 29°C</span>
             <img decoding="async" src="assets/img/danang.jpg" alt="Đà Nẵng - Thành phố đáng sống">
           </div>
           <div class="card-content">
@@ -167,6 +224,7 @@
         <article class="card dest-card" data-region="north" data-keywords="ninh binh trang an tam coc hang mua co do hoa lu" onclick="window.location.href='ninhbinh.html'" style="cursor: pointer;">
           <div class="card-img-wrapper">
             <span class="dest-badge-region">Miền Bắc • Di sản Kép UNESCO</span>
+            <span class="dest-weather-pill" data-weather-slug="ninhbinh">⛅ 25°C</span>
             <img decoding="async" src="assets/img/ninhbinh.jpg" alt="Ninh Bình - Vịnh Hạ Long trên cạn">
           </div>
           <div class="card-content">
@@ -186,27 +244,27 @@
     </section>
 
     <section id="highlights" aria-label="Điểm nhấn sản phẩm và kiểm định chất lượng">
-      <h2 class="section-title">Trải Nghiệm Lập Kế Hoạch Thế Hệ Mới</h2>
+      <h2 class="section-title">Công Cụ Thực Chiến Dành Cho Mọi Chuyến Đi</h2>
       <div class="feature-pillar-grid">
         <article class="feature-pillar-card">
-          <div class="pillar-icon"><i class="fas fa-route"></i></div>
-          <h3 style="margin-bottom: 0.6rem; font-size: 1.2rem;">Khám Phá & Deep-Link 1 Chạm</h3>
+          <div class="pillar-icon"><i class="fas fa-map-marked-alt"></i></div>
+          <h3 style="margin-bottom: 0.6rem; font-size: 1.2rem;">Bản Đồ Lộ Trình & Thời Tiết Thực</h3>
           <p style="color: var(--text-muted); font-size: 0.94rem;">
-            Tra cứu tiếng Việt không dấu tức thì, mở hộp thoại chi tiết cho 36 danh thắng và chuyển thẳng điểm yêu thích sang bảng Lịch trình kèm khung giờ gợi ý.
+            Tự động vẽ đường nối lộ trình giữa các điểm dừng trên bản đồ Leaflet, tính tổng quãng đường di chuyển (km) và cập nhật thời tiết thực tế 6 tỉnh thành.
           </p>
         </article>
         <article class="feature-pillar-card">
-          <div class="pillar-icon"><i class="fas fa-wallet"></i></div>
-          <h3 style="margin-bottom: 0.6rem; font-size: 1.2rem;">Trần Ngân Sách & Chống Trùng Giờ</h3>
+          <div class="pillar-icon"><i class="fas fa-users"></i></div>
+          <h3 style="margin-bottom: 0.6rem; font-size: 1.2rem;">Chia Tiền Nhóm, Hành Lý & Share Link</h3>
           <p style="color: var(--text-muted); font-size: 0.94rem;">
-            Theo dõi thanh tiến độ chi tiêu 3 ngưỡng (An toàn • Sắp chạm trần ≥80% • Vượt ngân sách), tự động gắn nhãn cảnh báo khi 2 hoạt động cách nhau dưới 60 phút.
+            Tính chi phí bình quân đầu người kèm quỹ dự phòng, tự động gợi ý danh sách đồ cần mang vào vali và tạo đường dẫn chia sẻ lịch trình 1 chạm cho bạn đồng hành.
           </p>
         </article>
         <article class="feature-pillar-card">
           <div class="pillar-icon"><i class="fas fa-vial"></i></div>
           <h3 style="margin-bottom: 0.6rem; font-size: 1.2rem;">Kiểm Định Chất Lượng QA & BA</h3>
           <p style="color: var(--text-muted); font-size: 0.94rem; margin-bottom: 1rem;">
-            Được thiết kế kèm đặc tả SRS/User Stories, bảng phân vùng tương đương & giá trị biên (EP/BVA), báo cáo lỗi thực tế và bộ kiểm thử tự động Playwright E2E.
+            Đạt 100% Domain Coverage trên Node 22 LTS cùng bộ kiểm thử tự động Playwright E2E trên trình duyệt thật, đi kèm tài liệu SRS, BVA/EP và Defect Log.
           </p>
           <a href="qa-report.html" style="font-weight: 700; color: var(--accent); font-size: 0.9rem;">
             Khám phá Cổng QA & BA Live Hub &rarr;
@@ -216,8 +274,8 @@
     </section>
 
     <section id="contact" class="contact-section">
-      <h2 class="section-title" style="margin-bottom: 1.5rem;">Đăng Ký Tư Vấn Lịch Trình</h2>
-      <p>Để lại nhu cầu chuyến đi để nhận gợi ý hành trình tối ưu hoặc mở sang công cụ Lập kế hoạch ngay sau khi gửi.</p>
+      <h2 class="section-title" style="margin-bottom: 1.5rem;">Đăng Ký Tư Vấn Lịch Trình Riêng</h2>
+      <p>Để lại nhu cầu đoàn của bạn để nhận gợi ý hành trình tối ưu hoặc áp dụng ngay kho lịch trình mẫu trong Smart Planner.</p>
 
       <div id="contact-feedback" style="display: none; max-width: 600px; margin: 0 auto 1.5rem; padding: 14px 18px; border-radius: 12px; font-weight: 600;"></div>
 
@@ -262,106 +320,11 @@
   </main>
 
   <footer>
-    <p>© 2026 Vietnam Travel & Smart Trip Planner • Portfolio Edition by Nguyen Duc Duy (orig. Team Sivi)</p>
+    <p>© 2026 Vietnam Travel & Smart Trip Planner • Commercial Portfolio Edition v4.0 by Nguyen Duc Duy</p>
   </footer>
 
-  <script>
-    document.addEventListener('DOMContentLoaded', function () {
-      const authBtn = document.getElementById('auth-btn');
-      const rawUser = localStorage.getItem('currentUser') || localStorage.getItem('adminUser');
-      if (rawUser) {
-        let label = 'Đăng xuất';
-        try {
-          const parsed = JSON.parse(rawUser);
-          const name = parsed.name || parsed.admin || parsed.email;
-          if (name) label = 'Chào ' + String(name).split('@')[0] + ' (Thoát)';
-        } catch (_) {}
-        authBtn.textContent = label;
-        authBtn.href = '#';
-        authBtn.onclick = function (e) {
-          e.preventDefault();
-          localStorage.removeItem('currentUser');
-          localStorage.removeItem('adminUser');
-          window.location.reload();
-        };
-      }
-
-      // Region filter & accent-insensitive instant destination search
-      const chips = document.querySelectorAll('.chip-btn');
-      const cards = document.querySelectorAll('.dest-card');
-      const searchBox = document.getElementById('dest-search');
-      const emptyEl = document.getElementById('dest-empty-state');
-      let activeRegion = 'all';
-
-      function normalizeText(s) {
-        return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().trim();
-      }
-
-      function applyCardFilter() {
-        const q = normalizeText(searchBox.value);
-        let visible = 0;
-        cards.forEach((card) => {
-          const matchRegion = activeRegion === 'all' || card.dataset.region === activeRegion;
-          const text = normalizeText(card.textContent + ' ' + (card.dataset.keywords || ''));
-          const matchQuery = !q || text.includes(q);
-          const show = matchRegion && matchQuery;
-          card.style.display = show ? '' : 'none';
-          if (show) visible += 1;
-        });
-        emptyEl.style.display = visible === 0 ? 'block' : 'none';
-      }
-
-      chips.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          chips.forEach((b) => b.classList.remove('active'));
-          btn.classList.add('active');
-          activeRegion = btn.dataset.region;
-          applyCardFilter();
-        });
-      });
-      searchBox.addEventListener('input', applyCardFilter);
-
-      // Interactive consultation form validation & local persistence
-      const cForm = document.getElementById('contact-form');
-      const feedback = document.getElementById('contact-feedback');
-      function showFeedback(ok, text) {
-        feedback.style.display = 'block';
-        feedback.style.background = ok ? '#dcfce7' : '#fee2e2';
-        feedback.style.color = ok ? '#166534' : '#991b1b';
-        feedback.textContent = text;
-      }
-
-      cForm.addEventListener('submit', function (e) {
-        e.preventDefault();
-        const name = document.getElementById('name').value.trim();
-        const phone = document.getElementById('phone').value.trim();
-        const email = document.getElementById('email').value.trim();
-        const destination = document.getElementById('destination').value;
-        const guests = Number(document.getElementById('guests').value);
-        const dateVal = document.getElementById('date').value;
-        const msg = document.getElementById('message').value.trim();
-
-        if (!name || !/^[0-9+\s()-]{9,15}$/.test(phone)) {
-          showFeedback(false, 'Vui lòng nhập họ tên và số điện thoại hợp lệ (9–12 chữ số).');
-          return;
-        }
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-          showFeedback(false, 'Vui lòng nhập địa chỉ Email hợp lệ.');
-          return;
-        }
-        if (!destination || Number.isNaN(guests) || guests < 1 || !dateVal || !msg) {
-          showFeedback(false, 'Vui lòng điền đầy đủ điểm đến, số khách (>= 1), ngày khởi hành và yêu cầu.');
-          return;
-        }
-
-        const existing = JSON.parse(localStorage.getItem('consultationLeads') || '[]');
-        existing.unshift({ name, phone, email, destination, guests, date: dateVal, message: msg, createdAt: new Date().toISOString() });
-        localStorage.setItem('consultationLeads', JSON.stringify(existing));
-        showFeedback(true, '✅ Đã ghi nhận yêu cầu tư vấn của ' + name + '! Bạn cũng có thể tự thiết kế lịch trình ngay tại mục Lập kế hoạch.');
-        cForm.reset();
-      });
-    });
-  </script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script type="module" src="assets/js/home.js"></script>
   <script src="assets/js/theme.js"></script>
 </body>
 

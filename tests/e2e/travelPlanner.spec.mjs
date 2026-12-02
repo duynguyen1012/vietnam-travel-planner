@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Vietnam Travel Discovery & Smart Budget Planner v3.0 — End-to-End QA Suite', () => {
+test.describe('Vietnam Travel Discovery & Smart Budget Planner v4.0 — End-to-End QA Suite', () => {
   test('E2E-01: Region filter, unaccented Vietnamese search & Attraction Modal deep-link handoff', async ({ page }) => {
     const pageErrors = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
@@ -8,6 +8,7 @@ test.describe('Vietnam Travel Discovery & Smart Budget Planner v3.0 — End-to-E
     await page.goto('/index.html');
     await expect(page.locator('#scroll-progress-bar')).toBeAttached();
     await expect(page.locator('.dest-card')).toHaveCount(6);
+    await expect(page.locator('[data-weather-slug="halong"]')).toBeVisible();
 
     await page.locator('.chip-btn[data-region="central"]').click();
     await expect(page.locator('.dest-card:visible')).toHaveCount(2);
@@ -119,18 +120,18 @@ test.describe('Vietnam Travel Discovery & Smart Budget Planner v3.0 — End-to-E
     await expect(page.locator('body')).toHaveClass(/dark-mode/);
   });
 
-  test('E2E-05: Interactive QA & BA Engineering Hub runs 15/15 live browser assertions', async ({ page }) => {
+  test('E2E-05: Interactive QA & BA Engineering Hub runs 18/18 live browser assertions', async ({ page }) => {
     await page.goto('/qa-report.html');
-    await expect(page.locator('#live-pass-summary')).toHaveText('15 / 15 PASS');
+    await expect(page.locator('#live-pass-summary')).toHaveText('18 / 18 PASS');
     await expect(page.locator('#live-pass-rate')).toHaveText('100%');
-    await expect(page.locator('#live-qa-tbody tr')).toHaveCount(15);
+    await expect(page.locator('#live-qa-tbody tr')).toHaveCount(18);
 
     await page.locator('#qa-filter-chips button[data-qafilter="Security"]').click();
     await expect(page.locator('#live-qa-tbody tr')).toHaveCount(3);
 
     await page.locator('#qa-filter-chips button[data-qafilter="all"]').click();
     await page.locator('#btn-run-live-tests').click();
-    await expect(page.locator('#live-pass-summary')).toHaveText('15 / 15 PASS');
+    await expect(page.locator('#live-pass-summary')).toHaveText('18 / 18 PASS');
   });
 
   test('E2E-06: Day-by-Day Timeline grouping view & Cross-Destination Breadcrumb navigation', async ({ page }) => {
@@ -140,7 +141,6 @@ test.describe('Vietnam Travel Discovery & Smart Budget Planner v3.0 — End-to-E
     await expect(page.locator('.timeline-day-group')).toHaveCount(5);
     await expect(page.locator('.timeline-day-header').first()).toContainText('Ngày 1');
 
-    // Cross-destination seamless navigation
     await page.goto('/halong.html');
     await expect(page.locator('.detail-breadcrumb')).toContainText('Vịnh Hạ Long');
     await page.locator('.cross-dest-pill[href="ninhbinh.html"]').click();
@@ -152,7 +152,6 @@ test.describe('Vietnam Travel Discovery & Smart Budget Planner v3.0 — End-to-E
     await page.goto('/planner.html');
     await expect(page.locator('#total-count')).toHaveText('5');
 
-    // 1. Upload tampered JSON with negative cost -> must reject & preserve 5 items
     const badBuffer = Buffer.from(
       JSON.stringify([{ title: 'Tampered', deadline: '2028-05-01T10:00', estimatedCost: -50000 }]),
       'utf-8'
@@ -165,7 +164,6 @@ test.describe('Vietnam Travel Discovery & Smart Budget Planner v3.0 — End-to-E
     await expect(page.locator('#toast-banner')).toContainText('Lỗi nhập JSON');
     await expect(page.locator('#total-count')).toHaveText('5');
 
-    // 2. Upload valid v3.0 JSON backup with 2 items & custom 6,000,000 VND cap -> restores cleanly
     const validPayload = {
       schemaVersion: '3.0',
       budgetCapVnd: 6000000,
@@ -182,5 +180,66 @@ test.describe('Vietnam Travel Discovery & Smart Budget Planner v3.0 — End-to-E
     await expect(page.locator('#total-count')).toHaveText('2');
     await expect(page.locator('#budget-cap-input')).toHaveValue('6000000');
     await expect(page.locator('#percent-done')).toHaveText('50%');
+  });
+
+  test('E2E-08: Splitwise Group Costing, Haversine Route Summary & Smart Packing Checklist', async ({ page }) => {
+    await page.goto('/planner.html');
+
+    // Demo base = 7,570,000 + default 10% contingency = 8,327,000 -> split by 4 = 2,081,750đ / người
+    await page.locator('#split-members-input').fill('4');
+    await expect(page.locator('#split-per-person')).toContainText('2.081.750đ');
+
+    // Route legs summary computed across 5 cities
+    await expect(page.locator('#route-summary-text')).toContainText('5 điểm dừng');
+    await expect(page.locator('#route-summary-text')).toContainText('km');
+
+    // Smart Packing Checklist adapts to beach + alpine + heritage and tracks checked progress
+    const packChecks = page.locator('#packing-checklist input[type="checkbox"]');
+    const totalPackCount = await packChecks.count();
+    expect(totalPackCount).toBeGreaterThanOrEqual(10);
+    await packChecks.first().check();
+    await expect(page.locator('#packing-progress-pill')).toContainText(`1 / ${totalPackCount} đã xếp`);
+  });
+
+  test('E2E-09: Landing Smart Recommender + 1-Click Curated Template Loader & Undo', async ({ page }) => {
+    await page.goto('/index.html');
+
+    // Filter recommender to <= 2.5M + mountain -> shows Sa Pa & Ninh Binh
+    await page.locator('#finder-budget').selectOption('2500000');
+    await page.locator('#finder-style').selectOption('mountain');
+    await expect(page.locator('#finder-results')).toContainText('Sa Pa');
+    await expect(page.locator('#finder-results')).toContainText('Phù hợp');
+
+    // Load 1-click template "Sa Pa Săn Mây 3N2Đ" inside Planner & Undo back
+    await page.goto('/planner.html');
+    await page.locator('.template-chip[data-template="northwest_clouds"]').click();
+    await expect(page.locator('#plan-list')).toContainText('Đỉnh Fansipan');
+    await expect(page.locator('#budget-cap-input')).toHaveValue('4900000');
+
+    // Undo restores previous 5-city demo
+    await page.locator('#btn-undo-action').click();
+    await expect(page.locator('#plan-list')).toContainText('Phú Quốc');
+    await expect(page.locator('#budget-cap-input')).toHaveValue('10000000');
+  });
+
+  test('E2E-10: Collaborative Shareable URL Round-Trip across clean browser session', async ({ page, context }) => {
+    await page.goto('/planner.html');
+    await page.locator('.template-chip[data-template="central_heritage"]').click();
+    await page.locator('#split-members-input').fill('3');
+    await page.locator('#btn-share-trip').click();
+
+    await expect(page).toHaveURL(/\?share=/);
+    const sharedUrl = page.url();
+
+    // Open the generated URL in a completely clean page inside fresh storage context
+    const page2 = await context.newPage();
+    await page2.addInitScript(() => {
+      localStorage.clear();
+    });
+    await page2.goto(sharedUrl);
+    await expect(page2.locator('#toast-banner')).toContainText('được chia sẻ');
+    await expect(page2.locator('#plan-list')).toContainText('Mì Quảng ếch');
+    await expect(page2.locator('#budget-cap-input')).toHaveValue('6500000');
+    await expect(page2.locator('#split-members-input')).toHaveValue('3');
   });
 });

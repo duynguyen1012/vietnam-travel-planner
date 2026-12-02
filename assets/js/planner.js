@@ -13,16 +13,28 @@ import {
   parseAndValidatePlansJson,
   buildPlansCsv,
   getDefaultDemoPlans,
+  computeItineraryRoute,
+  computeGroupBudgetSplit,
+  generateSmartPackingList,
+  encodeShareableTrip,
+  decodeShareableTrip,
+  CURATED_TEMPLATES_META,
+  getCuratedTemplatePlans,
 } from './planner-core.mjs';
 
 const STORAGE_KEY = 'travelPlans';
 const SEEDED_FLAG_KEY = 'travelPlansDemoSeeded_v2';
 const BUDGET_CAP_KEY = 'travelBudgetCapVnd';
 const VIEW_MODE_KEY = 'travelPlannerViewMode';
+const MEMBERS_KEY = 'travelSplitMembers';
+const BUFFER_PCT_KEY = 'travelSplitBufferPct';
+const PACKED_IDS_KEY = 'travelPackedIds';
 const DEFAULT_BUDGET_CAP_VND = 10_000_000;
 
 let progressChart = null;
 let budgetChart = null;
+let routeMap = null;
+let routeLayerGroup = null;
 let undoSnapshot = null;
 
 function loadInitialPlans() {
@@ -53,6 +65,12 @@ function loadInitialPlans() {
 let plans = loadInitialPlans();
 let viewMode = localStorage.getItem(VIEW_MODE_KEY) === 'timeline' ? 'timeline' : 'list';
 
+let packedIds = new Set();
+try {
+  const rawPacked = JSON.parse(localStorage.getItem(PACKED_IDS_KEY) || '[]');
+  if (Array.isArray(rawPacked)) packedIds = new Set(rawPacked.map(String));
+} catch (_) {}
+
 const planForm = document.getElementById('plan-form');
 const planList = document.getElementById('plan-list');
 const emptyMsg = document.getElementById('empty-msg');
@@ -60,6 +78,7 @@ const filterStatus = document.getElementById('filter-status');
 const filterDestination = document.getElementById('filter-destination');
 const sortBySelect = document.getElementById('sort-by');
 const searchInput = document.getElementById('search-keyword');
+const btnShareTrip = document.getElementById('btn-share-trip');
 const btnClearAll = document.getElementById('btn-clear-all');
 const btnSeedDemo = document.getElementById('btn-seed-demo');
 const btnExportCsv = document.getElementById('btn-export-csv');
@@ -75,12 +94,21 @@ const budgetCapInput = document.getElementById('budget-cap-input');
 const budgetCapStatus = document.getElementById('budget-cap-status');
 const budgetCapDetail = document.getElementById('budget-cap-detail');
 const budgetProgressFill = document.getElementById('budget-progress-fill');
+const splitMembersInput = document.getElementById('split-members-input');
+const splitBufferInput = document.getElementById('split-buffer-input');
+const splitPerPersonEl = document.getElementById('split-per-person');
+const splitContingencyDetailEl = document.getElementById('split-contingency-detail');
 const conflictBanner = document.getElementById('conflict-banner');
 const viewListBtn = document.getElementById('view-list-btn');
 const viewTimelineBtn = document.getElementById('view-timeline-btn');
 const confirmClearModal = document.getElementById('confirm-clear-modal');
 const btnCancelClearModal = document.getElementById('btn-cancel-clear-modal');
 const btnConfirmClearModal = document.getElementById('btn-confirm-clear-modal');
+const routeSummaryEl = document.getElementById('route-summary-text');
+const routeLegsEl = document.getElementById('route-legs-list');
+const packingContainerEl = document.getElementById('packing-checklist');
+const packingProgressEl = document.getElementById('packing-progress-pill');
+const btnResetPacking = document.getElementById('btn-reset-packing');
 
 const rawStoredCap = localStorage.getItem(BUDGET_CAP_KEY);
 let budgetCapVnd = rawStoredCap === null || rawStoredCap === '' ? DEFAULT_BUDGET_CAP_VND : Number(rawStoredCap);
@@ -90,6 +118,14 @@ if (!Number.isFinite(budgetCapVnd) || budgetCapVnd < 0) {
 if (budgetCapInput) {
   budgetCapInput.value = String(budgetCapVnd);
 }
+
+const rawMembers = localStorage.getItem(MEMBERS_KEY);
+let memberCount = rawMembers === null || rawMembers === '' ? 1 : Math.min(50, Math.max(1, Math.round(Number(rawMembers) || 1)));
+if (splitMembersInput) splitMembersInput.value = String(memberCount);
+
+const rawBuffer = localStorage.getItem(BUFFER_PCT_KEY);
+let contingencyPct = rawBuffer === null || rawBuffer === '' ? 10 : Math.min(50, Math.max(0, Math.round(Number(rawBuffer) || 0)));
+if (splitBufferInput) splitBufferInput.value = String(contingencyPct);
 
 function syncViewToggleButtons() {
   if (!viewListBtn || !viewTimelineBtn) return;
@@ -121,6 +157,11 @@ function showToast(msg, { isError = false, withUndo = false } = {}) {
 function performUndo() {
   if (!undoSnapshot) return;
   plans = undoSnapshot.previousPlans;
+  if (Number.isFinite(undoSnapshot.previousCap)) {
+    budgetCapVnd = undoSnapshot.previousCap;
+    if (budgetCapInput) budgetCapInput.value = String(budgetCapVnd);
+    localStorage.setItem(BUDGET_CAP_KEY, String(budgetCapVnd));
+  }
   undoSnapshot = null;
   saveToLocal();
   refreshAllViews();
@@ -169,7 +210,18 @@ function getCurrentFilteredPlans() {
   });
 }
 
-// Smooth In-Place Chart.js Morphing (Eliminates canvas flash & keystroke thrashing)
+function updateGroupSplitDisplay(baseTotalVnd) {
+  const split = computeGroupBudgetSplit(baseTotalVnd, memberCount, contingencyPct);
+  if (splitPerPersonEl) {
+    splitPerPersonEl.textContent = `${formatVnd(split.perPersonVnd)} / người`;
+  }
+  if (splitContingencyDetailEl) {
+    splitContingencyDetailEl.textContent =
+      `Tổng kèm +${split.contingencyPct}% dự phòng (${formatVnd(split.contingencyVnd)}): ${formatVnd(split.grandTotalVnd)} ÷ ${split.memberCount} người`;
+  }
+}
+
+// Smooth In-Place Chart.js Morphing + 3-State Budget Cap + Splitwise Calculator
 function updateStatsAndCharts() {
   const kpi = computePlannerKpis(plans);
 
@@ -197,9 +249,10 @@ function updateStatsAndCharts() {
     }
   }
 
+  updateGroupSplitDisplay(kpi.totalBudgetVnd);
+
   if (typeof Chart === 'undefined') return;
 
-  // 1. Doughnut Completion Chart
   const progressCanvas = document.getElementById('myChart');
   if (progressCanvas) {
     const labels = kpi.totalCount === 0 ? ['Đã đi', 'Chưa có kế hoạch'] : ['Đã hoàn thành', 'Chưa đi'];
@@ -232,7 +285,6 @@ function updateStatsAndCharts() {
     }
   }
 
-  // 2. Category Budget Bar Chart
   const budgetCanvas = document.getElementById('budgetChart');
   if (budgetCanvas) {
     const catKeys = Object.keys(CATEGORY_LABELS);
@@ -277,6 +329,126 @@ function updateStatsAndCharts() {
     }
   }
 }
+
+// Render Leaflet Route Map + Leg-by-Leg Haversine Distances (BR-12)
+function updateRouteMapAndLegs() {
+  const route = computeItineraryRoute(plans);
+  if (routeSummaryEl) {
+    routeSummaryEl.textContent = `${route.stops.length} điểm dừng • Tổng cung đường ~${route.totalDistanceKm.toLocaleString('vi-VN')} km`;
+  }
+
+  if (routeLegsEl) {
+    if (route.stops.length === 0) {
+      routeLegsEl.innerHTML = '<em>Chưa có điểm đến trong danh mục địa lý để nối tuyến lộ trình.</em>';
+    } else if (route.legs.length === 0) {
+      const s = route.stops[0];
+      routeLegsEl.innerHTML = `<strong>Chặng cố định:</strong> ${escapeHtml(s.name)} (${s.activities.length} hoạt động • ${escapeHtml(formatVnd(s.stopBudgetVnd))})`;
+    } else {
+      routeLegsEl.innerHTML =
+        `<strong>Tuyến thứ tự thời gian:</strong> ` +
+        route.legs
+          .map((l) => `${escapeHtml(l.from)} → ${escapeHtml(l.to)} (<strong>${l.distanceKm} km</strong>)`)
+          .join(' • ');
+    }
+  }
+
+  const mapEl = document.getElementById('planner-route-map');
+  if (!mapEl) return;
+
+  if (typeof L === 'undefined') {
+    mapEl.innerHTML = `
+      <div style="height:100%;display:flex;align-items:center;justify-content:center;padding:1.5rem;text-align:center;color:var(--text-muted);">
+        Bản đồ ngoại tuyến • Đang hiển thị số liệu khoảng cách địa lý Haversine phía dưới.
+      </div>`;
+    return;
+  }
+
+  if (!routeMap) {
+    routeMap = L.map(mapEl, { scrollWheelZoom: false }).setView([16.2, 106.4], 5);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+      attribution: 'Tiles &copy; Esri &amp; OpenStreetMap contributors',
+      maxZoom: 18,
+    }).addTo(routeMap);
+    routeLayerGroup = L.layerGroup().addTo(routeMap);
+  }
+
+  routeLayerGroup.clearLayers();
+  if (route.stops.length === 0) {
+    routeMap.setView([16.2, 106.4], 5);
+    return;
+  }
+
+  const latlngs = [];
+  route.stops.forEach((stop) => {
+    latlngs.push([stop.lat, stop.lng]);
+    const icon = L.divIcon({
+      className: 'custom-div-pin',
+      html: `<div class="map-pin-badge">${stop.stopOrder}</div>`,
+      iconSize: [30, 30],
+      iconAnchor: [15, 15],
+    });
+    const marker = L.marker([stop.lat, stop.lng], { icon }).addTo(routeLayerGroup);
+    marker.bindPopup(
+      `<strong>Chặng #${stop.stopOrder}: ${escapeHtml(stop.name)}</strong><br/>` +
+        `${stop.activities.length} hoạt động • ${escapeHtml(formatVnd(stop.stopBudgetVnd))}`
+    );
+  });
+
+  if (latlngs.length > 1) {
+    L.polyline(latlngs, {
+      color: '#0f766e',
+      weight: 3.5,
+      opacity: 0.85,
+      dashArray: '8, 6',
+    }).addTo(routeLayerGroup);
+    routeMap.fitBounds(latlngs, { padding: [36, 36] });
+  } else {
+    routeMap.setView(latlngs[0], 9);
+  }
+}
+
+// Render Context-Aware Smart Packing Checklist (BR-14)
+function renderSmartPackingChecklist() {
+  if (!packingContainerEl) return;
+  const items = generateSmartPackingList(plans);
+  const doneCount = items.filter((it) => packedIds.has(it.id)).length;
+
+  if (packingProgressEl) {
+    packingProgressEl.textContent = `${doneCount} / ${items.length} đã xếp`;
+  }
+
+  packingContainerEl.innerHTML = items
+    .map((it) => {
+      const isChecked = packedIds.has(it.id);
+      return `
+        <label class="packing-check-item ${isChecked ? 'checked' : ''}">
+          <input type="checkbox" data-pack-id="${escapeHtml(it.id)}" ${isChecked ? 'checked' : ''} style="width:17px;height:17px;accent-color:#0a5c36;">
+          <div style="flex:1;">
+            <span style="font-weight:600;">${escapeHtml(it.label)}</span>
+            <small style="display:block;font-size:0.74rem;color:var(--text-muted);">${escapeHtml(it.group)}</small>
+          </div>
+        </label>
+      `;
+    })
+    .join('');
+}
+
+packingContainerEl?.addEventListener('change', (e) => {
+  const cb = e.target.closest('input[type="checkbox"][data-pack-id]');
+  if (!cb) return;
+  const id = cb.dataset.packId;
+  if (cb.checked) packedIds.add(id);
+  else packedIds.delete(id);
+  localStorage.setItem(PACKED_IDS_KEY, JSON.stringify([...packedIds]));
+  renderSmartPackingChecklist();
+});
+
+btnResetPacking?.addEventListener('click', () => {
+  packedIds.clear();
+  localStorage.setItem(PACKED_IDS_KEY, '[]');
+  renderSmartPackingChecklist();
+  showToast('🧳 Đã bỏ chọn toàn bộ checklist hành lý.');
+});
 
 function createPlanCardElement(plan, conflictSet) {
   const hasConflict = conflictSet.has(String(plan.id));
@@ -372,6 +544,8 @@ function renderListOnly() {
 function refreshAllViews() {
   renderListOnly();
   updateStatsAndCharts();
+  updateRouteMapAndLegs();
+  renderSmartPackingChecklist();
 }
 
 function resetEditMode() {
@@ -393,8 +567,58 @@ function setDefaultTomorrowDatetime() {
   }
 }
 
-function applyUrlPrefillIfPresent() {
+function applyTemplateByKey(templateKey, announce = true) {
+  const tpl = getCuratedTemplatePlans(templateKey);
+  const meta = CURATED_TEMPLATES_META[templateKey];
+  undoSnapshot = {
+    previousPlans: plans.map((item) => ({ ...item })),
+    previousCap: budgetCapVnd,
+  };
+  plans = tpl.plans;
+  budgetCapVnd = tpl.budgetCapVnd;
+  if (budgetCapInput) budgetCapInput.value = String(budgetCapVnd);
+  localStorage.setItem(BUDGET_CAP_KEY, String(budgetCapVnd));
+  saveToLocal();
+  if (announce) {
+    showToast(`✨ Đã áp dụng lịch trình mẫu ${meta?.name || templateKey}!`, { withUndo: true });
+  }
+}
+
+function applyUrlParamsIfPresent() {
   const params = new URLSearchParams(window.location.search);
+
+  // 1. Collaborative Share Token (?share=...)
+  const shareToken = params.get('share');
+  if (shareToken) {
+    const decoded = decodeShareableTrip(shareToken);
+    if (decoded.valid) {
+      undoSnapshot = {
+        previousPlans: plans.map((item) => ({ ...item })),
+        previousCap: budgetCapVnd,
+      };
+      plans = decoded.items;
+      budgetCapVnd = decoded.budgetCapVnd;
+      memberCount = decoded.memberCount;
+      if (budgetCapInput) budgetCapInput.value = String(budgetCapVnd);
+      if (splitMembersInput) splitMembersInput.value = String(memberCount);
+      localStorage.setItem(BUDGET_CAP_KEY, String(budgetCapVnd));
+      localStorage.setItem(MEMBERS_KEY, String(memberCount));
+      saveToLocal();
+      showToast(`🔗 Đã tải lịch trình được chia sẻ (${decoded.items.length} hoạt động)!`, { withUndo: true });
+      return;
+    }
+    showToast(`❌ ${decoded.message}`, { isError: true });
+    return;
+  }
+
+  // 2. Curated Template (?template=...)
+  const tplKey = params.get('template');
+  if (tplKey && CURATED_TEMPLATES_META[tplKey]) {
+    applyTemplateByKey(tplKey, true);
+    return;
+  }
+
+  // 3. Attraction / Sidebar Deep-Link (?dest=&title=&note=)
   const dest = params.get('dest');
   const title = params.get('title');
   const note = params.get('note');
@@ -454,7 +678,6 @@ planList?.addEventListener('click', (e) => {
   }
 });
 
-// Keyboard shortcut Ctrl+Z / Cmd+Z for Undo when not typing in an input
 document.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && undoSnapshot) {
     const tag = (document.activeElement?.tagName || '').toLowerCase();
@@ -511,7 +734,6 @@ planForm?.addEventListener('submit', (e) => {
   refreshAllViews();
 });
 
-// Debounced list-only filtering (0 Chart.js overhead while typing!)
 let searchDebounceTimer = null;
 searchInput?.addEventListener('input', () => {
   if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
@@ -553,11 +775,49 @@ document.querySelectorAll('.budget-preset-btn').forEach((btn) => {
   });
 });
 
+splitMembersInput?.addEventListener('input', () => {
+  memberCount = Math.min(50, Math.max(1, Math.round(Number(splitMembersInput.value) || 1)));
+  localStorage.setItem(MEMBERS_KEY, String(memberCount));
+  updateGroupSplitDisplay(computePlannerKpis(plans).totalBudgetVnd);
+});
+
+splitBufferInput?.addEventListener('input', () => {
+  contingencyPct = Math.min(50, Math.max(0, Math.round(Number(splitBufferInput.value) || 0)));
+  localStorage.setItem(BUFFER_PCT_KEY, String(contingencyPct));
+  updateGroupSplitDisplay(computePlannerKpis(plans).totalBudgetVnd);
+});
+
+document.querySelectorAll('.template-chip[data-template]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    applyTemplateByKey(btn.dataset.template, true);
+    refreshAllViews();
+  });
+});
+
+btnShareTrip?.addEventListener('click', async () => {
+  if (plans.length === 0) {
+    showToast('Chưa có hoạt động nào để tạo liên kết chia sẻ.', { isError: true });
+    return;
+  }
+  const token = encodeShareableTrip(plans, budgetCapVnd, memberCount);
+  const shareUrl = `${window.location.origin}${window.location.pathname}?share=${token}`;
+  window.history.replaceState(null, '', `?share=${token}`);
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(shareUrl);
+    }
+    showToast('🔗 Đã tạo & sao chép Link chia sẻ chuyến đi (gửi ngay cho bạn đồng hành)!');
+  } catch (_) {
+    showToast('🔗 Đã tạo Link chia sẻ trên thanh địa chỉ trình duyệt!');
+  }
+});
+
 btnSeedDemo?.addEventListener('click', () => {
+  undoSnapshot = { previousPlans: plans.map((item) => ({ ...item })) };
   plans = getDefaultDemoPlans();
   saveToLocal();
   refreshAllViews();
-  showToast('✨ Đã nạp bộ lịch trình mẫu 5 điểm đến Việt Nam!');
+  showToast('✨ Đã nạp bộ lịch trình mẫu 5 điểm đến Việt Nam!', { withUndo: true });
 });
 
 btnExportCsv?.addEventListener('click', () => {
@@ -674,5 +934,5 @@ if (authBtn && rawUser) {
 }
 
 setDefaultTomorrowDatetime();
-applyUrlPrefillIfPresent();
+applyUrlParamsIfPresent();
 refreshAllViews();

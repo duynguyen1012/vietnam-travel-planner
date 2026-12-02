@@ -1,7 +1,7 @@
 {
   "name": "vietnam-travel-planner",
-  "version": "3.0.0",
-  "description": "QA-Verified Vietnam Travel Discovery & Smart Budget Planner — Full CRUD, Timeline View, 3-State Budget Cap, Undo & JSON Schema Guard, Live QA/BA Hub & Playwright E2E CI.",
+  "version": "4.0.0",
+  "description": "Commercial-Grade Vietnam Travel Platform — Interactive Leaflet Map, Open-Meteo Live Weather, Full CRUD, Splitwise Group Costing, Smart Packing, Share URL, Live QA Hub & 10 Playwright E2E CI.",
   "type": "module",
   "scripts": {
     "start": "node scripts/serve.mjs",
