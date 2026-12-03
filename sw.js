@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'vn-travel-v4.5';
+const CACHE_VERSION = 'vn-travel-v4.6';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
@@ -14,8 +14,17 @@ const PRECACHE_ASSETS = [
   './admin-login.html',
   './assets/css/style.css',
   './assets/css/modal.css',
+  './assets/css/qa-hub.css',
   './assets/js/planner-core.mjs',
+  './assets/js/core/text-and-security.mjs',
+  './assets/js/core/destinations-and-weather.mjs',
+  './assets/js/core/finance-and-split.mjs',
+  './assets/js/core/itinerary-and-io.mjs',
   './assets/js/planner.js',
+  './assets/js/planner/io-handlers.js',
+  './assets/js/planner/list-renderer.js',
+  './assets/js/planner/route-and-packing.js',
+  './assets/js/qa-runner.js',
   './assets/js/home.js',
   './assets/js/modal.js',
   './assets/js/theme.js',

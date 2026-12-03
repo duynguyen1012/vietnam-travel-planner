@@ -1,22 +1,21 @@
+/**
+ * Main controller for planner.html: coordinates state, Chart.js KPIs,
+ * Splitwise group debt settlement, templates, and modal/toast UX.
+ */
+
 import {
-  DESTINATION_LABELS,
   CATEGORY_LABELS,
-  PRIORITY_LABELS,
   CURRENCY_CONFIG,
   escapeHtml,
   validatePlanInput,
   filterAndSortPlans,
   computePlannerKpis,
   evaluateBudgetCap,
-  detectScheduleConflicts,
-  groupPlansByDay,
   serializePlansBackup,
   parseAndValidatePlansJson,
   buildPlansCsv,
   getDefaultDemoPlans,
-  computeItineraryRoute,
   computeGroupBudgetSplit,
-  generateSmartPackingList,
   encodeShareableTrip,
   decodeShareableTrip,
   CURATED_TEMPLATES_META,
@@ -25,7 +24,11 @@ import {
   parseMemberRoster,
   computeDebtSettlements,
   formatItineraryShareText,
+  DESTINATION_LABELS,
 } from './planner-core.mjs';
+import { triggerFileDownload, copyClipboardText } from './planner/io-handlers.js';
+import { renderItineraryList } from './planner/list-renderer.js';
+import { renderRouteMapView, renderSmartPackingView } from './planner/route-and-packing.js';
 
 const STORAGE_KEY = 'travelPlans';
 const SEEDED_FLAG_KEY = 'travelPlansDemoSeeded_v2';
@@ -40,9 +43,15 @@ const DEFAULT_BUDGET_CAP_VND = 10_000_000;
 
 let progressChart = null;
 let budgetChart = null;
-let routeMap = null;
-let routeLayerGroup = null;
 let undoSnapshot = null;
+
+function readIntSetting(key, min, max, fallback) {
+  const raw = localStorage.getItem(key);
+  if (raw === null || raw === '') return fallback;
+  const num = Number(raw);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(num)));
+}
 
 function loadInitialPlans() {
   try {
@@ -72,80 +81,80 @@ function loadInitialPlans() {
 
 let plans = loadInitialPlans();
 let viewMode = localStorage.getItem(VIEW_MODE_KEY) === 'timeline' ? 'timeline' : 'list';
-
 let packedIds = new Set();
 try {
   const rawPacked = JSON.parse(localStorage.getItem(PACKED_IDS_KEY) || '[]');
   if (Array.isArray(rawPacked)) packedIds = new Set(rawPacked.map(String));
 } catch (_) {}
 
-const planForm = document.getElementById('plan-form');
-const planList = document.getElementById('plan-list');
-const emptyMsg = document.getElementById('empty-msg');
-const filterStatus = document.getElementById('filter-status');
-const filterDestination = document.getElementById('filter-destination');
-const sortBySelect = document.getElementById('sort-by');
-const searchInput = document.getElementById('search-keyword');
-const currencySelect = document.getElementById('currency-select');
-const btnShareTrip = document.getElementById('btn-share-trip');
-const btnCopyZalo = document.getElementById('btn-copy-zalo');
-const btnClearAll = document.getElementById('btn-clear-all');
-const btnSeedDemo = document.getElementById('btn-seed-demo');
-const btnExportCsv = document.getElementById('btn-export-csv');
-const btnExportJson = document.getElementById('btn-export-json');
-const btnImportJson = document.getElementById('btn-import-json');
-const jsonImportInput = document.getElementById('json-import-input');
-const btnPrintItinerary = document.getElementById('btn-print-itinerary');
-const btnCancelEdit = document.getElementById('btn-cancel-edit');
-const editingIdInput = document.getElementById('editing-id');
-const formHeading = document.getElementById('form-heading');
-const btnSubmitPlan = document.getElementById('btn-submit-plan');
-const paidBySelect = document.getElementById('plan-paid-by');
-const budgetCapInput = document.getElementById('budget-cap-input');
-const budgetCapStatus = document.getElementById('budget-cap-status');
-const budgetCapDetail = document.getElementById('budget-cap-detail');
-const budgetProgressFill = document.getElementById('budget-progress-fill');
-const splitMembersInput = document.getElementById('split-members-input');
-const splitBufferInput = document.getElementById('split-buffer-input');
-const memberNamesInput = document.getElementById('member-names-input');
-const splitPerPersonEl = document.getElementById('split-per-person');
-const splitContingencyDetailEl = document.getElementById('split-contingency-detail');
-const settlementSummaryEl = document.getElementById('settlement-summary');
-const conflictBanner = document.getElementById('conflict-banner');
-const viewListBtn = document.getElementById('view-list-btn');
-const viewTimelineBtn = document.getElementById('view-timeline-btn');
-const confirmClearModal = document.getElementById('confirm-clear-modal');
-const btnCancelClearModal = document.getElementById('btn-cancel-clear-modal');
-const btnConfirmClearModal = document.getElementById('btn-confirm-clear-modal');
-const routeSummaryEl = document.getElementById('route-summary-text');
-const routeLegsEl = document.getElementById('route-legs-list');
-const packingContainerEl = document.getElementById('packing-checklist');
-const packingProgressEl = document.getElementById('packing-progress-pill');
-const btnResetPacking = document.getElementById('btn-reset-packing');
+const el = (id) => document.getElementById(id);
+const planForm = el('plan-form');
+const planList = el('plan-list');
+const emptyMsg = el('empty-msg');
+const filterStatus = el('filter-status');
+const filterDestination = el('filter-destination');
+const sortBySelect = el('sort-by');
+const searchInput = el('search-keyword');
+const currencySelect = el('currency-select');
+const btnShareTrip = el('btn-share-trip');
+const btnCopyZalo = el('btn-copy-zalo');
+const btnClearAll = el('btn-clear-all');
+const btnSeedDemo = el('btn-seed-demo');
+const btnExportCsv = el('btn-export-csv');
+const btnExportJson = el('btn-export-json');
+const btnImportJson = el('btn-import-json');
+const jsonImportInput = el('json-import-input');
+const btnPrintItinerary = el('btn-print-itinerary');
+const btnCancelEdit = el('btn-cancel-edit');
+const editingIdInput = el('editing-id');
+const formHeading = el('form-heading');
+const btnSubmitPlan = el('btn-submit-plan');
+const paidBySelect = el('plan-paid-by');
+const budgetCapInput = el('budget-cap-input');
+const budgetCapStatus = el('budget-cap-status');
+const budgetCapDetail = el('budget-cap-detail');
+const budgetProgressFill = el('budget-progress-fill');
+const splitMembersInput = el('split-members-input');
+const splitBufferInput = el('split-buffer-input');
+const memberNamesInput = el('member-names-input');
+const splitPerPersonEl = el('split-per-person');
+const splitContingencyDetailEl = el('split-contingency-detail');
+const settlementSummaryEl = el('settlement-summary');
+const conflictBanner = el('conflict-banner');
+const viewListBtn = el('view-list-btn');
+const viewTimelineBtn = el('view-timeline-btn');
+const confirmClearModal = el('confirm-clear-modal');
+const btnCancelClearModal = el('btn-cancel-clear-modal');
+const btnConfirmClearModal = el('btn-confirm-clear-modal');
+const routeSummaryEl = el('route-summary-text');
+const routeLegsEl = el('route-legs-list');
+const packingContainerEl = el('packing-checklist');
+const packingProgressEl = el('packing-progress-pill');
+const btnResetPacking = el('btn-reset-packing');
 
 const rawCurrency = (localStorage.getItem(CURRENCY_KEY) || 'VND').toUpperCase();
 let activeCurrency = CURRENCY_CONFIG[rawCurrency] ? rawCurrency : 'VND';
 if (currencySelect) currencySelect.value = activeCurrency;
 
-const rawStoredCap = localStorage.getItem(BUDGET_CAP_KEY);
-let budgetCapVnd = rawStoredCap === null || rawStoredCap === '' ? DEFAULT_BUDGET_CAP_VND : Number(rawStoredCap);
-if (!Number.isFinite(budgetCapVnd) || budgetCapVnd < 0) {
-  budgetCapVnd = DEFAULT_BUDGET_CAP_VND;
-}
-if (budgetCapInput) {
-  budgetCapInput.value = String(budgetCapVnd);
-}
+let budgetCapVnd = readIntSetting(BUDGET_CAP_KEY, 0, 10_000_000_000, DEFAULT_BUDGET_CAP_VND);
+if (budgetCapInput) budgetCapInput.value = String(budgetCapVnd);
 
-const rawMembers = localStorage.getItem(MEMBERS_KEY);
-let memberCount = rawMembers === null || rawMembers === '' ? 1 : Math.min(50, Math.max(1, Math.round(Number(rawMembers) || 1)));
+let memberCount = readIntSetting(MEMBERS_KEY, 1, 50, 1);
 if (splitMembersInput) splitMembersInput.value = String(memberCount);
 
 let memberNamesText = localStorage.getItem(MEMBER_NAMES_KEY) || '';
 if (memberNamesInput) memberNamesInput.value = memberNamesText;
 
-const rawBuffer = localStorage.getItem(BUFFER_PCT_KEY);
-let contingencyPct = rawBuffer === null || rawBuffer === '' ? 10 : Math.min(50, Math.max(0, Math.round(Number(rawBuffer) || 0)));
+let contingencyPct = readIntSetting(BUFFER_PCT_KEY, 0, 50, 10);
 if (splitBufferInput) splitBufferInput.value = String(contingencyPct);
+
+function fmtMoney(amountVnd) {
+  return formatMoney(amountVnd, activeCurrency);
+}
+
+function saveToLocal() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(plans));
+}
 
 function syncPayerDropdownOptions() {
   if (!paidBySelect) return;
@@ -154,37 +163,28 @@ function syncPayerDropdownOptions() {
   paidBySelect.innerHTML = roster
     .map((name) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`)
     .join('');
-  if (roster.includes(previousValue)) {
-    paidBySelect.value = previousValue;
-  }
+  if (roster.includes(previousValue)) paidBySelect.value = previousValue;
 }
 syncPayerDropdownOptions();
 
 function syncViewToggleButtons() {
-  if (!viewListBtn || !viewTimelineBtn) return;
-  viewListBtn.classList.toggle('active', viewMode === 'list');
-  viewTimelineBtn.classList.toggle('active', viewMode === 'timeline');
+  viewListBtn?.classList.toggle('active', viewMode === 'list');
+  viewTimelineBtn?.classList.toggle('active', viewMode === 'timeline');
 }
 syncViewToggleButtons();
 
 let toastTimer = null;
 function showToast(msg, { isError = false, withUndo = false } = {}) {
-  const el = document.getElementById('toast-banner');
-  if (!el) return;
-  el.style.background = isError ? '#991b1b' : '#0a5c36';
-  el.innerHTML = `<span>${escapeHtml(msg)}</span>${
+  const banner = el('toast-banner');
+  if (!banner) return;
+  banner.style.background = isError ? '#991b1b' : '#0a5c36';
+  banner.innerHTML = `<span>${escapeHtml(msg)}</span>${
     withUndo ? `<button type="button" id="btn-undo-action" class="toast-undo-btn">↩ Hoàn tác</button>` : ''
   }`;
-  el.classList.add('show');
-
-  if (withUndo) {
-    document.getElementById('btn-undo-action')?.addEventListener('click', performUndo);
-  }
-
+  banner.classList.add('show');
+  if (withUndo) el('btn-undo-action')?.addEventListener('click', performUndo);
   if (toastTimer) clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => {
-    el.classList.remove('show');
-  }, withUndo ? 6000 : 3200);
+  toastTimer = setTimeout(() => banner.classList.remove('show'), withUndo ? 6000 : 3200);
 }
 
 function performUndo() {
@@ -201,39 +201,6 @@ function performUndo() {
   showToast('↩ Đã hoàn tác khôi phục lịch trình!');
 }
 
-function fmtMoney(amountVnd) {
-  return formatMoney(amountVnd, activeCurrency);
-}
-
-function formatDate(dateString) {
-  if (!dateString) return 'Chưa đặt giờ';
-  const d = new Date(dateString);
-  if (Number.isNaN(d.getTime())) return String(dateString);
-  return d.toLocaleString('vi-VN', {
-    hour: '2-digit',
-    minute: '2-digit',
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  });
-}
-
-function formatDayHeaderDate(dateKey) {
-  if (dateKey === 'unscheduled') return 'Chưa ấn định ngày';
-  const d = new Date(`${dateKey}T00:00:00`);
-  if (Number.isNaN(d.getTime())) return dateKey;
-  return d.toLocaleDateString('vi-VN', {
-    weekday: 'long',
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  });
-}
-
-function saveToLocal() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(plans));
-}
-
 function getCurrentFilteredPlans() {
   return filterAndSortPlans(plans, {
     status: filterStatus?.value || 'all',
@@ -245,15 +212,13 @@ function getCurrentFilteredPlans() {
 
 function updateGroupSplitAndSettlements(baseTotalVnd) {
   const split = computeGroupBudgetSplit(baseTotalVnd, memberCount, contingencyPct);
-  if (splitPerPersonEl) {
-    splitPerPersonEl.textContent = `${fmtMoney(split.perPersonVnd)} / người`;
-  }
+  if (splitPerPersonEl) splitPerPersonEl.textContent = `${fmtMoney(split.perPersonVnd)} / người`;
   if (splitContingencyDetailEl) {
     splitContingencyDetailEl.textContent =
       `Tổng kèm +${split.contingencyPct}% dự phòng (${fmtMoney(split.contingencyVnd)}): ${fmtMoney(split.grandTotalVnd)} ÷ ${split.memberCount} người`;
   }
-
   if (!settlementSummaryEl) return;
+
   if (split.memberCount <= 1) {
     settlementSummaryEl.innerHTML = `<span style="font-size:0.84rem;color:var(--text-muted);"><i class="fas fa-handshake" style="color:var(--accent);"></i> Chế độ đi nhóm: Tăng <strong>Số người đi &ge; 2</strong> &amp; chọn <em>Người chi trả trước</em> cho từng mục để hệ thống tự tính bù trừ công nợ.</span>`;
     return;
@@ -269,10 +234,7 @@ function updateGroupSplitAndSettlements(baseTotalVnd) {
     settle.transfers.length === 0
       ? `<span class="settlement-pill">✅ Cả nhóm đã chia đều vừa khít — không ai nợ ai!</span>`
       : settle.transfers
-          .map(
-            (t) =>
-              `<span class="settlement-pill">💸 ${escapeHtml(t.from)} &rarr; ${escapeHtml(t.to)}: <strong>${escapeHtml(fmtMoney(t.amountVnd))}</strong></span>`
-          )
+          .map((t) => `<span class="settlement-pill">💸 ${escapeHtml(t.from)} &rarr; ${escapeHtml(t.to)}: <strong>${escapeHtml(fmtMoney(t.amountVnd))}</strong></span>`)
           .join('');
 
   settlementSummaryEl.innerHTML = `
@@ -283,17 +245,16 @@ function updateGroupSplitAndSettlements(baseTotalVnd) {
   `;
 }
 
-// Smooth In-Place Chart.js Morphing + Dark Mode Theme Contrast Sync
 function updateStatsAndCharts() {
   const kpi = computePlannerKpis(plans);
 
-  document.getElementById('total-count').textContent = String(kpi.totalCount);
-  document.getElementById('done-count').textContent = String(kpi.doneCount);
-  document.getElementById('pending-count').textContent = String(kpi.pendingCount);
-  document.getElementById('percent-done').textContent = `${kpi.completionPct}%`;
-  document.getElementById('kpi-total-budget').textContent = fmtMoney(kpi.totalBudgetVnd);
-  document.getElementById('kpi-done-budget').textContent = fmtMoney(kpi.completedBudgetVnd);
-  document.getElementById('kpi-rem-budget').textContent = fmtMoney(kpi.remainingBudgetVnd);
+  el('total-count').textContent = String(kpi.totalCount);
+  el('done-count').textContent = String(kpi.doneCount);
+  el('pending-count').textContent = String(kpi.pendingCount);
+  el('percent-done').textContent = `${kpi.completionPct}%`;
+  el('kpi-total-budget').textContent = fmtMoney(kpi.totalBudgetVnd);
+  el('kpi-done-budget').textContent = fmtMoney(kpi.completedBudgetVnd);
+  el('kpi-rem-budget').textContent = fmtMoney(kpi.remainingBudgetVnd);
 
   const capEval = evaluateBudgetCap(kpi.totalBudgetVnd, budgetCapVnd);
   if (budgetCapStatus && budgetCapDetail && budgetProgressFill) {
@@ -312,14 +273,13 @@ function updateStatsAndCharts() {
   }
 
   updateGroupSplitAndSettlements(kpi.totalBudgetVnd);
-
   if (typeof Chart === 'undefined') return;
 
   const isDark = document.body.classList.contains('dark-mode');
   const tickColor = isDark ? '#cbd5e1' : '#475569';
   const gridColor = isDark ? 'rgba(148, 163, 184, 0.16)' : 'rgba(148, 163, 184, 0.22)';
 
-  const progressCanvas = document.getElementById('myChart');
+  const progressCanvas = el('myChart');
   if (progressCanvas) {
     const labels = kpi.totalCount === 0 ? ['Đã đi', 'Chưa có kế hoạch'] : ['Đã hoàn thành', 'Chưa đi'];
     const chartData = kpi.totalCount === 0 ? [0, 1] : [kpi.doneCount, kpi.pendingCount];
@@ -352,7 +312,7 @@ function updateStatsAndCharts() {
     }
   }
 
-  const budgetCanvas = document.getElementById('budgetChart');
+  const budgetCanvas = el('budgetChart');
   if (budgetCanvas) {
     const catKeys = Object.keys(CATEGORY_LABELS);
     const barValues = catKeys.map((k) => kpi.costByCategory[k] || 0);
@@ -403,217 +363,40 @@ function updateStatsAndCharts() {
   }
 }
 
-function updateRouteMapAndLegs() {
-  const route = computeItineraryRoute(plans);
-  if (routeSummaryEl) {
-    routeSummaryEl.textContent = `${route.stops.length} điểm dừng • Tổng cung đường ~${route.totalDistanceKm.toLocaleString('vi-VN')} km`;
-  }
-
-  if (routeLegsEl) {
-    if (route.stops.length === 0) {
-      routeLegsEl.innerHTML = '<em>Chưa có điểm đến trong danh mục địa lý để nối tuyến lộ trình.</em>';
-    } else if (route.legs.length === 0) {
-      const s = route.stops[0];
-      routeLegsEl.innerHTML = `<strong>Chặng cố định:</strong> ${escapeHtml(s.name)} (${s.activities.length} hoạt động • ${escapeHtml(fmtMoney(s.stopBudgetVnd))})`;
-    } else {
-      routeLegsEl.innerHTML =
-        `<strong>Tuyến thứ tự thời gian:</strong> ` +
-        route.legs
-          .map((l) => `${escapeHtml(l.from)} → ${escapeHtml(l.to)} (<strong>${l.distanceKm} km</strong>)`)
-          .join(' • ');
-    }
-  }
-
-  const mapEl = document.getElementById('planner-route-map');
-  if (!mapEl) return;
-
-  if (typeof L === 'undefined') {
-    mapEl.innerHTML = `
-      <div style="height:100%;display:flex;align-items:center;justify-content:center;padding:1.5rem;text-align:center;color:var(--text-muted);">
-        Bản đồ ngoại tuyến • Đang hiển thị số liệu khoảng cách địa lý Haversine phía dưới.
-      </div>`;
-    return;
-  }
-
-  if (!routeMap) {
-    routeMap = L.map(mapEl, { scrollWheelZoom: false }).setView([16.2, 106.4], 5);
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-      attribution: 'Tiles &copy; Esri &amp; OpenStreetMap contributors',
-      maxZoom: 18,
-    }).addTo(routeMap);
-    routeLayerGroup = L.layerGroup().addTo(routeMap);
-  }
-
-  routeLayerGroup.clearLayers();
-  if (route.stops.length === 0) {
-    routeMap.setView([16.2, 106.4], 5);
-    return;
-  }
-
-  const latlngs = [];
-  route.stops.forEach((stop) => {
-    latlngs.push([stop.lat, stop.lng]);
-    const icon = L.divIcon({
-      className: 'custom-div-pin',
-      html: `<div class="map-pin-badge">${stop.stopOrder}</div>`,
-      iconSize: [30, 30],
-      iconAnchor: [15, 15],
-    });
-    const marker = L.marker([stop.lat, stop.lng], { icon }).addTo(routeLayerGroup);
-    marker.bindPopup(
-      `<strong>Chặng #${stop.stopOrder}: ${escapeHtml(stop.name)}</strong><br/>` +
-        `${stop.activities.length} hoạt động • ${escapeHtml(fmtMoney(stop.stopBudgetVnd))}`
-    );
-  });
-
-  if (latlngs.length > 1) {
-    L.polyline(latlngs, { color: '#0f766e', weight: 3.5, opacity: 0.85, dashArray: '8, 6' }).addTo(routeLayerGroup);
-    routeMap.fitBounds(latlngs, { padding: [36, 36] });
-  } else {
-    routeMap.setView(latlngs[0], 9);
-  }
-}
-
-function renderSmartPackingChecklist() {
-  if (!packingContainerEl) return;
-  const items = generateSmartPackingList(plans);
-  const doneCount = items.filter((it) => packedIds.has(it.id)).length;
-
-  if (packingProgressEl) {
-    packingProgressEl.textContent = `${doneCount} / ${items.length} đã xếp`;
-  }
-
-  packingContainerEl.innerHTML = items
-    .map((it) => {
-      const isChecked = packedIds.has(it.id);
-      return `
-        <label class="packing-check-item ${isChecked ? 'checked' : ''}">
-          <input type="checkbox" data-pack-id="${escapeHtml(it.id)}" ${isChecked ? 'checked' : ''} style="width:17px;height:17px;accent-color:#0a5c36;">
-          <div style="flex:1;">
-            <span style="font-weight:600;">${escapeHtml(it.label)}</span>
-            <small style="display:block;font-size:0.74rem;color:var(--text-muted);">${escapeHtml(it.group)}</small>
-          </div>
-        </label>
-      `;
-    })
-    .join('');
-}
-
-packingContainerEl?.addEventListener('change', (e) => {
-  const cb = e.target.closest('input[type="checkbox"][data-pack-id]');
-  if (!cb) return;
-  const id = cb.dataset.packId;
-  if (cb.checked) packedIds.add(id);
-  else packedIds.delete(id);
-  localStorage.setItem(PACKED_IDS_KEY, JSON.stringify([...packedIds]));
-  renderSmartPackingChecklist();
-});
-
-btnResetPacking?.addEventListener('click', () => {
-  packedIds.clear();
-  localStorage.setItem(PACKED_IDS_KEY, '[]');
-  renderSmartPackingChecklist();
-  showToast('🧳 Đã bỏ chọn toàn bộ checklist hành lý.');
-});
-
-function createPlanCardElement(plan, conflictSet) {
-  const hasConflict = conflictSet.has(String(plan.id));
-  const item = document.createElement('div');
-  item.className = `plan-item ${escapeHtml(plan.priority)}-priority ${plan.status === 'done' ? 'done' : ''} ${hasConflict ? 'has-conflict' : ''}`;
-
-  const destLabel = DESTINATION_LABELS[plan.destination] || 'Điểm đến khác';
-  const catLabel = CATEGORY_LABELS[plan.category] || '📸 Tham quan';
-  const prioLabel = PRIORITY_LABELS[plan.priority] || 'Should Go';
-  const costText = plan.estimatedCost > 0 ? fmtMoney(plan.estimatedCost) : 'Miễn phí / Chưa tính';
-  const payerText = plan.paidBy || 'Thành viên 1';
-
-  item.innerHTML = `
-    <div class="plan-info" style="flex: 1;">
-      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
-        <h3 style="${plan.status === 'done' ? 'text-decoration: line-through;' : ''}">${escapeHtml(plan.title)}</h3>
-        <span class="badge ${escapeHtml(plan.priority)}">${escapeHtml(prioLabel)}</span>
-        ${hasConflict ? `<span class="badge conflict-pill"><i class="fas fa-bolt"></i> Sát giờ (&lt;60p)</span>` : ''}
-      </div>
-      <div class="meta-pills">
-        <span class="meta-pill"><i class="fas fa-map-marker-alt"></i> ${escapeHtml(destLabel)}</span>
-        <span class="meta-pill">${escapeHtml(catLabel)}</span>
-        <span class="meta-pill"><i class="far fa-clock"></i> ${escapeHtml(formatDate(plan.deadline))}</span>
-        <span class="meta-pill"><i class="fas fa-wallet"></i> ${escapeHtml(costText)}</span>
-        ${memberCount > 1 ? `<span class="meta-pill"><i class="fas fa-user-check"></i> Trả: ${escapeHtml(payerText)}</span>` : ''}
-      </div>
-      ${plan.description ? `<p class="desc" style="color: var(--text-muted); font-size: 0.92rem; margin-top: 4px;">${escapeHtml(plan.description)}</p>` : ''}
-    </div>
-    <div class="plan-actions">
-      <button type="button" class="icon-btn check" data-action="toggle" data-id="${escapeHtml(plan.id)}" title="${plan.status === 'done' ? 'Đánh dấu chưa đi' : 'Đánh dấu hoàn thành'}">
-        <i class="fas ${plan.status === 'done' ? 'fa-undo' : 'fa-check'}"></i>
-      </button>
-      <button type="button" class="icon-btn edit" data-action="edit" data-id="${escapeHtml(plan.id)}" title="Chỉnh sửa hoạt động">
-        <i class="fas fa-pen"></i>
-      </button>
-      <button type="button" class="icon-btn delete" data-action="delete" data-id="${escapeHtml(plan.id)}" title="Xóa hoạt động (có thể Hoàn tác)">
-        <i class="fas fa-trash"></i>
-      </button>
-    </div>
-  `;
-  return item;
-}
-
 function renderListOnly() {
-  if (!planList) return;
-  planList.innerHTML = '';
-
-  const conflictInfo = detectScheduleConflicts(plans, 60);
-  const conflictSet = new Set(conflictInfo.conflictIds);
-
-  if (conflictBanner) {
-    if (conflictInfo.conflictCount > 0) {
-      conflictBanner.style.display = 'flex';
-      conflictBanner.innerHTML = `<i class="fas fa-exclamation-triangle"></i> <span>Phát hiện <strong>${conflictInfo.conflictCount} hoạt động chưa đi</strong> có khung giờ sát nhau (&lt; 60 phút). Hãy kiểm tra thời gian di chuyển giữa các điểm!</span>`;
-    } else {
-      conflictBanner.style.display = 'none';
-      conflictBanner.innerHTML = '';
-    }
-  }
-
-  const filtered = getCurrentFilteredPlans();
-  if (filtered.length === 0) {
-    if (emptyMsg) emptyMsg.style.display = 'block';
-    return;
-  }
-
-  if (emptyMsg) emptyMsg.style.display = 'none';
-  const frag = document.createDocumentFragment();
-
-  if (viewMode === 'timeline') {
-    const groups = groupPlansByDay(filtered);
-    for (const grp of groups) {
-      const section = document.createElement('div');
-      section.className = 'timeline-day-group';
-      section.innerHTML = `
-        <div class="timeline-day-header">
-          <span class="timeline-day-title"><i class="far fa-calendar-check"></i> Ngày ${grp.dayNumber} • ${escapeHtml(formatDayHeaderDate(grp.dateKey))}</span>
-          <span class="timeline-day-meta">${grp.doneCount}/${grp.totalCount} hoàn thành • Tổng ngày: ${escapeHtml(fmtMoney(grp.dayTotalVnd))}</span>
-        </div>
-      `;
-      for (const plan of grp.items) {
-        section.appendChild(createPlanCardElement(plan, conflictSet));
-      }
-      frag.appendChild(section);
-    }
-  } else {
-    for (const plan of filtered) {
-      frag.appendChild(createPlanCardElement(plan, conflictSet));
-    }
-  }
-
-  planList.appendChild(frag);
+  renderItineraryList({
+    allPlans: plans,
+    filteredPlans: getCurrentFilteredPlans(),
+    viewMode,
+    memberCount,
+    formatCurrency: fmtMoney,
+    planListEl: planList,
+    emptyMsgEl: emptyMsg,
+    conflictBannerEl: conflictBanner,
+  });
 }
 
 function refreshAllViews() {
   renderListOnly();
   updateStatsAndCharts();
-  updateRouteMapAndLegs();
-  renderSmartPackingChecklist();
+  renderRouteMapView({
+    plans,
+    formatCurrency: fmtMoney,
+    routeSummaryEl,
+    routeLegsEl,
+    mapEl: el('planner-route-map'),
+  });
+  renderSmartPackingView({ plans, packedIds, packingContainerEl, packingProgressEl });
+}
+
+function setDefaultTomorrowDatetime() {
+  const dl = el('deadline');
+  if (dl && !dl.value) {
+    const tomorrow = new Date(Date.now() + 24 * 3600 * 1000);
+    tomorrow.setMinutes(0, 0, 0);
+    const pad = (n) => String(n).padStart(2, '0');
+    dl.value = `${tomorrow.getFullYear()}-${pad(tomorrow.getMonth() + 1)}-${pad(tomorrow.getDate())}T09:00`;
+  }
 }
 
 function resetEditMode() {
@@ -626,44 +409,25 @@ function resetEditMode() {
   setDefaultTomorrowDatetime();
 }
 
-function setDefaultTomorrowDatetime() {
-  const dl = document.getElementById('deadline');
-  if (dl && !dl.value) {
-    const tomorrow = new Date(Date.now() + 24 * 3600 * 1000);
-    tomorrow.setMinutes(0, 0, 0);
-    const pad = (n) => String(n).padStart(2, '0');
-    dl.value = `${tomorrow.getFullYear()}-${pad(tomorrow.getMonth() + 1)}-${pad(tomorrow.getDate())}T09:00`;
-  }
-}
-
 function applyTemplateByKey(templateKey, announce = true) {
   const tpl = getCuratedTemplatePlans(templateKey);
   const meta = CURATED_TEMPLATES_META[templateKey];
-  undoSnapshot = {
-    previousPlans: plans.map((item) => ({ ...item })),
-    previousCap: budgetCapVnd,
-  };
+  undoSnapshot = { previousPlans: plans.map((item) => ({ ...item })), previousCap: budgetCapVnd };
   plans = tpl.plans;
   budgetCapVnd = tpl.budgetCapVnd;
   if (budgetCapInput) budgetCapInput.value = String(budgetCapVnd);
   localStorage.setItem(BUDGET_CAP_KEY, String(budgetCapVnd));
   saveToLocal();
-  if (announce) {
-    showToast(`✨ Đã áp dụng lịch trình mẫu ${meta?.name || templateKey}!`, { withUndo: true });
-  }
+  if (announce) showToast(`✨ Đã áp dụng lịch trình mẫu ${meta?.name || templateKey}!`, { withUndo: true });
 }
 
 function applyUrlParamsIfPresent() {
   const params = new URLSearchParams(window.location.search);
-
   const shareToken = params.get('share');
   if (shareToken) {
     const decoded = decodeShareableTrip(shareToken);
     if (decoded.valid) {
-      undoSnapshot = {
-        previousPlans: plans.map((item) => ({ ...item })),
-        previousCap: budgetCapVnd,
-      };
+      undoSnapshot = { previousPlans: plans.map((item) => ({ ...item })), previousCap: budgetCapVnd };
       plans = decoded.items;
       budgetCapVnd = decoded.budgetCapVnd;
       memberCount = decoded.memberCount;
@@ -691,21 +455,30 @@ function applyUrlParamsIfPresent() {
   const note = params.get('note');
   if (!dest && !title) return;
 
-  if (dest && DESTINATION_LABELS[dest]) {
-    document.getElementById('plan-destination').value = dest;
-  }
-  if (title) {
-    document.getElementById('title').value = title;
-  } else if (dest && DESTINATION_LABELS[dest]) {
-    document.getElementById('title').value = `Khám phá ${DESTINATION_LABELS[dest]}`;
-  }
-  if (note) {
-    document.getElementById('description').value = note;
-  }
+  if (dest && DESTINATION_LABELS[dest]) el('plan-destination').value = dest;
+  if (title) el('title').value = title;
+  else if (dest && DESTINATION_LABELS[dest]) el('title').value = `Khám phá ${DESTINATION_LABELS[dest]}`;
+  if (note) el('description').value = note;
   setDefaultTomorrowDatetime();
-  document.getElementById('title').focus();
+  el('title').focus();
   showToast('✨ Đã điền sẵn điểm đến từ trang khám phá — chọn giờ & ngân sách để lưu nhé!');
 }
+
+packingContainerEl?.addEventListener('change', (e) => {
+  const cb = e.target.closest('input[type="checkbox"][data-pack-id]');
+  if (!cb) return;
+  if (cb.checked) packedIds.add(cb.dataset.packId);
+  else packedIds.delete(cb.dataset.packId);
+  localStorage.setItem(PACKED_IDS_KEY, JSON.stringify([...packedIds]));
+  renderSmartPackingView({ plans, packedIds, packingContainerEl, packingProgressEl });
+});
+
+btnResetPacking?.addEventListener('click', () => {
+  packedIds.clear();
+  localStorage.setItem(PACKED_IDS_KEY, '[]');
+  renderSmartPackingView({ plans, packedIds, packingContainerEl, packingProgressEl });
+  showToast('🧳 Đã bỏ chọn toàn bộ checklist hành lý.');
+});
 
 planList?.addEventListener('click', (e) => {
   const btn = e.target.closest('button[data-action]');
@@ -723,17 +496,16 @@ planList?.addEventListener('click', (e) => {
   } else if (action === 'edit') {
     const p = plans[idx];
     editingIdInput.value = p.id;
-    document.getElementById('title').value = p.title || '';
-    document.getElementById('plan-destination').value = p.destination || 'other';
-    document.getElementById('plan-category').value = p.category || 'sightseeing';
-    document.getElementById('deadline').value = (p.deadline || '').slice(0, 16);
-    document.getElementById('priority').value = p.priority || 'medium';
-    document.getElementById('estimated-cost').value = p.estimatedCost || '';
-    document.getElementById('description').value = p.description || '';
+    el('title').value = p.title || '';
+    el('plan-destination').value = p.destination || 'other';
+    el('plan-category').value = p.category || 'sightseeing';
+    el('deadline').value = (p.deadline || '').slice(0, 16);
+    el('priority').value = p.priority || 'medium';
+    el('estimated-cost').value = p.estimatedCost || '';
+    el('description').value = p.description || '';
     syncPayerDropdownOptions();
-    if (paidBySelect && p.paidBy) {
-      const hasOption = [...paidBySelect.options].some((o) => o.value === p.paidBy);
-      if (hasOption) paidBySelect.value = p.paidBy;
+    if (paidBySelect && p.paidBy && [...paidBySelect.options].some((o) => o.value === p.paidBy)) {
+      paidBySelect.value = p.paidBy;
     }
     formHeading.textContent = '✏️ Cập Nhật Hoạt Động';
     btnSubmitPlan.textContent = 'Lưu thay đổi';
@@ -763,10 +535,7 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-window.addEventListener('themechange', () => {
-  updateStatsAndCharts();
-});
-
+window.addEventListener('themechange', updateStatsAndCharts);
 btnCancelEdit?.addEventListener('click', resetEditMode);
 
 planForm?.addEventListener('submit', (e) => {
@@ -777,13 +546,13 @@ planForm?.addEventListener('submit', (e) => {
   const result = validatePlanInput(
     {
       id: existingItem?.id,
-      title: document.getElementById('title').value,
-      destination: document.getElementById('plan-destination').value,
-      category: document.getElementById('plan-category').value,
-      deadline: document.getElementById('deadline').value,
-      priority: document.getElementById('priority').value,
-      estimatedCost: document.getElementById('estimated-cost').value,
-      description: document.getElementById('description').value,
+      title: el('title').value,
+      destination: el('plan-destination').value,
+      category: el('plan-category').value,
+      deadline: el('deadline').value,
+      priority: el('priority').value,
+      estimatedCost: el('estimated-cost').value,
+      description: el('description').value,
       status: existingItem?.status || 'pending',
       paidBy: paidBySelect?.value || 'Thành viên 1',
     },
@@ -843,9 +612,8 @@ viewTimelineBtn?.addEventListener('click', () => {
 });
 
 budgetCapInput?.addEventListener('input', () => {
-  const val = Math.max(0, Math.round(Number(budgetCapInput.value) || 0));
-  budgetCapVnd = val;
-  localStorage.setItem(BUDGET_CAP_KEY, String(val));
+  budgetCapVnd = Math.max(0, Math.round(Number(budgetCapInput.value) || 0));
+  localStorage.setItem(BUDGET_CAP_KEY, String(budgetCapVnd));
   updateStatsAndCharts();
 });
 
@@ -895,14 +663,8 @@ btnShareTrip?.addEventListener('click', async () => {
   const token = encodeShareableTrip(plans, budgetCapVnd, memberCount);
   const shareUrl = `${window.location.origin}${window.location.pathname}?share=${token}`;
   window.history.replaceState(null, '', `?share=${token}`);
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(shareUrl);
-    }
-    showToast('🔗 Đã tạo & sao chép Link chia sẻ chuyến đi!');
-  } catch (_) {
-    showToast('🔗 Đã tạo Link chia sẻ trên thanh địa chỉ trình duyệt!');
-  }
+  const copied = await copyClipboardText(shareUrl);
+  showToast(copied ? '🔗 Đã tạo & sao chép Link chia sẻ chuyến đi!' : '🔗 Đã tạo Link chia sẻ trên thanh địa chỉ trình duyệt!');
 });
 
 btnCopyZalo?.addEventListener('click', async () => {
@@ -910,19 +672,9 @@ btnCopyZalo?.addEventListener('click', async () => {
     showToast('Danh sách trống — chưa có lịch trình để sao chép.', { isError: true });
     return;
   }
-  const text = formatItineraryShareText(plans, {
-    memberCount,
-    contingencyPct,
-    currency: activeCurrency,
-  });
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-    }
-    showToast('📋 Đã copy lịch trình chuẩn Zalo/Messenger vào bộ nhớ tạm!');
-  } catch (_) {
-    showToast('📋 Đã định dạng bản tóm tắt lịch trình.');
-  }
+  const text = formatItineraryShareText(plans, { memberCount, contingencyPct, currency: activeCurrency });
+  const copied = await copyClipboardText(text);
+  showToast(copied ? '📋 Đã copy lịch trình chuẩn Zalo/Messenger vào bộ nhớ tạm!' : '📋 Đã định dạng bản tóm tắt lịch trình.');
 });
 
 btnSeedDemo?.addEventListener('click', () => {
@@ -939,16 +691,7 @@ btnExportCsv?.addEventListener('click', () => {
     showToast('Danh sách đang trống — chưa có dữ liệu để xuất CSV.', { isError: true });
     return;
   }
-  const csvContent = buildPlansCsv(rows);
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `vietnam_travel_itinerary_${new Date().toISOString().slice(0, 10)}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  triggerFileDownload(`vietnam_travel_itinerary_${new Date().toISOString().slice(0, 10)}.csv`, buildPlansCsv(rows), 'text/csv;charset=utf-8;');
   showToast('📥 Đã xuất file CSV mở trực tiếp bằng Excel!');
 });
 
@@ -957,30 +700,18 @@ btnExportJson?.addEventListener('click', () => {
     showToast('Chưa có hoạt động nào để sao lưu JSON.', { isError: true });
     return;
   }
-  const jsonStr = serializePlansBackup(plans, budgetCapVnd);
-  const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `vietnam_travel_backup_${new Date().toISOString().slice(0, 10)}.json`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  triggerFileDownload(`vietnam_travel_backup_${new Date().toISOString().slice(0, 10)}.json`, serializePlansBackup(plans, budgetCapVnd), 'application/json;charset=utf-8;');
   showToast('📤 Đã tải xuống tệp sao lưu JSON!');
 });
 
-btnImportJson?.addEventListener('click', () => {
-  jsonImportInput?.click();
-});
+btnImportJson?.addEventListener('click', () => jsonImportInput?.click());
 
 jsonImportInput?.addEventListener('change', async () => {
   const file = jsonImportInput.files?.[0];
   jsonImportInput.value = '';
   if (!file) return;
   try {
-    const rawText = await file.text();
-    const res = parseAndValidatePlansJson(rawText);
+    const res = parseAndValidatePlansJson(await file.text());
     if (!res.valid) {
       showToast(`❌ Lỗi nhập JSON: ${res.message}`, { isError: true });
       return;
@@ -1000,22 +731,10 @@ jsonImportInput?.addEventListener('change', async () => {
   }
 });
 
-btnPrintItinerary?.addEventListener('click', () => {
-  window.print();
-});
-
-btnClearAll?.addEventListener('click', () => {
-  if (plans.length === 0) return;
-  confirmClearModal?.classList.add('open');
-});
-
-btnCancelClearModal?.addEventListener('click', () => {
-  confirmClearModal?.classList.remove('open');
-});
-
-confirmClearModal?.addEventListener('click', (e) => {
-  if (e.target === confirmClearModal) confirmClearModal.classList.remove('open');
-});
+btnPrintItinerary?.addEventListener('click', () => window.print());
+btnClearAll?.addEventListener('click', () => plans.length > 0 && confirmClearModal?.classList.add('open'));
+btnCancelClearModal?.addEventListener('click', () => confirmClearModal?.classList.remove('open'));
+confirmClearModal?.addEventListener('click', (e) => e.target === confirmClearModal && confirmClearModal.classList.remove('open'));
 
 btnConfirmClearModal?.addEventListener('click', () => {
   confirmClearModal?.classList.remove('open');
@@ -1027,7 +746,7 @@ btnConfirmClearModal?.addEventListener('click', () => {
   showToast('🗑️ Đã xóa trắng toàn bộ lịch trình.', { withUndo: true });
 });
 
-const authBtn = document.getElementById('auth-btn');
+const authBtn = el('auth-btn');
 const rawUser = localStorage.getItem('currentUser') || localStorage.getItem('adminUser');
 if (authBtn && rawUser) {
   try {

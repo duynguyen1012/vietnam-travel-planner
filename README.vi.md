@@ -16,7 +16,7 @@
 
 [![QA & Playwright E2E CI](https://github.com/duynguyen1012/vietnam-travel-planner/actions/workflows/ci.yml/badge.svg)](https://github.com/duynguyen1012/vietnam-travel-planner/actions/workflows/ci.yml)
 [![Playwright E2E](https://img.shields.io/badge/Playwright_Chromium-12%2F12_Passing-2ea043?logo=playwright&logoColor=white)](tests/e2e/travelPlanner.spec.mjs)
-[![Coverage](https://img.shields.io/badge/Domain_Coverage-99.55%25_Lines_%7C_98.28%25_Funcs-0ea5e9?logo=nodedotjs&logoColor=white)](tests/)
+[![Coverage](https://img.shields.io/badge/Domain_Coverage-99.43%25_Lines_%7C_98.41%25_Funcs-0ea5e9?logo=nodedotjs&logoColor=white)](tests/)
 [![Offline PWA](https://img.shields.io/badge/PWA-Offline_Ready-0284c7?logo=pwa&logoColor=white)](manifest.webmanifest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
@@ -83,7 +83,7 @@ Dự án ban đầu là một bài tập nhóm tĩnh giới thiệu 6 địa đi
 ## Công việc Kiểm thử (QA) & Phân tích Nghiệp vụ (BA)
 
 - **36 bài kiểm tra tự động trên CI (`24 Unit/Static + 12 Playwright E2E`):**
-  - **24 bài Unit & Static (`Node 22`):** Đạt **`99.55%` Line & `98.28%` Function Coverage** trên `assets/js/planner-core.mjs` (cổng CI `>= 90%`), thiết kế theo **BVA, EP, Decision Table, State Transition** cho `BR-01..19`; kiểm tra luôn 11 trang HTML, link ảnh, `manifest.webmanifest`, `sw.js`, kích thước ảnh `< 1.2 MB` và không dùng `alert()`/`confirm()`.
+  - **24 bài Unit & Static (`Node 22`):** Đạt **`99.43%` Line & `98.41%` Function Coverage** trên `assets/js/core/*.mjs` & `planner-core.mjs` (cổng CI `>= 90%`), thiết kế theo **BVA, EP, Decision Table, State Transition** cho `BR-01..19`; kiểm tra luôn 11 trang HTML, link ảnh, `manifest.webmanifest`, `sw.js`, kích thước ảnh `< 1.2 MB` và không dùng `alert()`/`confirm()`.
   - **12 luồng Playwright Chromium E2E:** Kiểm tra bộ lọc + modal, Full CRUD + Undo, ngân sách trần + trùng giờ, chặn Stored DOM XSS (`window.__xssPwned === undefined`), xem theo ngày, từ chối JSON lỗi, chia tiền & bù trừ nợ Splitwise, đổi `VNĐ -> USD`, Copy Zalo, đồng bộ biểu đồ Dark Mode, kiểm tra tràn ngang ở màn hình `390px`, PWA Manifest, bản đồ tuyến tính, hành lý và chia sẻ URL `?share=`.
 - **Tài liệu đính kèm & Live Runner:**
   - Chạy thử trực tiếp **22 ca kiểm thử** trong trình duyệt tại [`qa-report.html`](https://duynguyen1012.github.io/vietnam-travel-planner/qa-report.html).
@@ -104,7 +104,7 @@ cd vietnam-travel-planner
 npm install
 npx playwright install chromium
 
-npm run test:coverage   # Chạy 24 bài Unit/Static (99.55% Line / 98.28% Func Coverage)
+npm run test:coverage   # Chạy 24 bài Unit/Static (99.43% Line / 98.41% Func Coverage)
 npm run test:e2e        # Chạy 12 luồng Playwright Chromium E2E
 npm start               # Mở local server tại http://127.0.0.1:4173
 ```

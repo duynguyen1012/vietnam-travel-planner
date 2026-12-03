@@ -117,17 +117,25 @@ test('TC-TRV-10: All 6 destination pages have 6 verified attraction cards, hero 
 
 test('TC-TRV-11: Chart.js lifecycle, PWA manifest/SW, themechange broadcast, zero blocking dialogs & NFR image budget (<1.2MB)', () => {
   const plannerJs = fs.readFileSync(path.join(ROOT, 'assets/js/planner.js'), 'utf8');
-  const homeJs = fs.readFileSync(path.join(ROOT, 'assets/js/home.js'), 'utf8');
   const themeJs = fs.readFileSync(path.join(ROOT, 'assets/js/theme.js'), 'utf8');
   assert.ok(plannerJs.includes('progressChart.destroy()'), 'planner.js must guard detached progressChart');
   assert.ok(plannerJs.includes('budgetChart.destroy()'), 'planner.js must guard detached budgetChart');
   assert.ok(plannerJs.includes('progressChart.update()'), 'planner.js should morph progressChart smoothly in-place');
   assert.ok(!plannerJs.includes('data: [2, 5]'), 'planner.js must not hardcode static [2, 5] chart data');
-  assert.ok(!/\b(?:alert|confirm)\s*\(/.test(plannerJs), 'planner.js must not use blocking alert() or confirm()');
-  assert.ok(!/\b(?:alert|confirm)\s*\(/.test(homeJs), 'home.js must not use blocking alert() or confirm()');
-  assert.ok(!/\b(?:alert|confirm)\s*\(/.test(themeJs), 'theme.js must not use blocking alert() or confirm()');
   assert.ok(themeJs.includes("register('sw.js')"), 'theme.js must register sw.js service worker');
   assert.ok(themeJs.includes("'themechange'"), 'theme.js must dispatch themechange event');
+
+  // Recursively verify zero blocking alert()/confirm() across all runtime JS modules (excluding qa-runner test strings)
+  const walkJs = (dir) =>
+    fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+      const full = path.join(dir, entry.name);
+      return entry.isDirectory() ? walkJs(full) : /\.(?:js|mjs)$/.test(entry.name) ? [full] : [];
+    });
+  for (const scriptPath of walkJs(path.join(ROOT, 'assets/js'))) {
+    if (path.basename(scriptPath) === 'qa-runner.js') continue;
+    const code = fs.readFileSync(scriptPath, 'utf8');
+    assert.ok(!/\b(?:alert|confirm)\s*\(/.test(code), `${path.relative(ROOT, scriptPath)} must not use blocking alert() or confirm()`);
+  }
 
   const manifestPath = path.join(ROOT, 'manifest.webmanifest');
   const swPath = path.join(ROOT, 'sw.js');

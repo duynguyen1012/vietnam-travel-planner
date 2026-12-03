@@ -16,7 +16,7 @@
 
 [![QA & Playwright E2E CI](https://github.com/duynguyen1012/vietnam-travel-planner/actions/workflows/ci.yml/badge.svg)](https://github.com/duynguyen1012/vietnam-travel-planner/actions/workflows/ci.yml)
 [![Playwright E2E](https://img.shields.io/badge/Playwright_Chromium-12%2F12_Passing-2ea043?logo=playwright&logoColor=white)](tests/e2e/travelPlanner.spec.mjs)
-[![Coverage](https://img.shields.io/badge/Domain_Coverage-99.55%25_Lines_%7C_98.28%25_Funcs-0ea5e9?logo=nodedotjs&logoColor=white)](tests/)
+[![Coverage](https://img.shields.io/badge/Domain_Coverage-99.43%25_Lines_%7C_98.41%25_Funcs-0ea5e9?logo=nodedotjs&logoColor=white)](tests/)
 [![Offline PWA](https://img.shields.io/badge/PWA-Offline_Ready-0284c7?logo=pwa&logoColor=white)](manifest.webmanifest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
@@ -85,7 +85,7 @@ This repository started as a static university group website introducing 6 touri
 > Full documentation: **[`docs/QA_TEST_PLAN_AND_BUG_REPORTS.md`](docs/QA_TEST_PLAN_AND_BUG_REPORTS.md)** · Live test runner: **[`qa-report.html`](https://duynguyen1012.github.io/vietnam-travel-planner/qa-report.html)**
 
 - **36 Automated CI Checks (`24 Unit/Static + 12 Playwright E2E`):**
-  - **Domain & Coverage Gate (`Node 22`):** Reaches **`99.55%` Line Coverage & `98.28%` Function Coverage** on `assets/js/planner-core.mjs` (enforcing a strict `>= 90%` CI gate), using ISTQB **BVA**, **EP**, **Decision Tables**, and **State Transition** test cases across `BR-01..BR-19`.
+  - **Domain & Coverage Gate (`Node 22`):** Reaches **`99.43%` Line Coverage & `98.41%` Function Coverage** across `assets/js/core/*.mjs` & `planner-core.mjs` (enforcing a strict `>= 90%` CI gate), using ISTQB **BVA**, **EP**, **Decision Tables**, and **State Transition** test cases across `BR-01..BR-19`.
   - **Static Integrity & Asset Checks:** Verifies all 11 HTML pages, internal links/images, hero image fallbacks, PWA manifest & `sw.js` cache entries, Chart.js destroy/update safety, absence of blocking `alert()`/`confirm()` dialogs, and `< 1.2 MB` per-image limits.
   - **12 Playwright Chromium E2E Tests:** Covers search & modal deep-linking, Full CRUD + Undo, budget caps & `<60m` schedule overlaps, stored DOM XSS sanitization (`window.__xssPwned === undefined`), Timeline view, invalid JSON upload rejection, Splitwise costing & debt settlement, `VND -> USD` switching, Zalo copy, Dark Mode chart sync, `390px` mobile overflow checks, PWA manifest verification, Haversine routing, packing checklist, and `?share=` cross-session round-trips.
 - **8 Logged Bug Reports (`BUG-TRV-001 .. BUG-TRV-008`):** Documented issues caught during testing and code review (Chart.js canvas reuse crash, stored XSS vector, `Number(null) === 0` budget coercion, image compression `-77.4%` from `8.61 MB` to `1.95 MB`, and CARTO tile watermark replacement).
@@ -104,7 +104,7 @@ flowchart LR
     A --> B["6 Destination Guides<br/>36 Landmarks"] --> C
     C <--> D["Pure Domain Core (planner-core.mjs)<br/>BR-01..19 • Multi-Currency • XSS/CSV/JSON"]
     D --> E["Charts • Route Map • Packing Checklist<br/>Zalo Copy • ?share= URL • BOM CSV • Offline SW"]
-    F["CI Pipeline (.github/workflows/ci.yml)<br/>99.55% Coverage + 12 Chromium E2E"] -.->|"Verifies"| C
+    F["CI Pipeline (.github/workflows/ci.yml)<br/>99.43% Coverage + 12 Chromium E2E"] -.->|"Verifies"| C
 ```
 
 ---
@@ -121,7 +121,7 @@ cd vietnam-travel-planner
 npm install
 npx playwright install chromium
 
-npm run test:coverage   # Runs 24 Unit & Static tests (99.55% line / 98.28% func coverage)
+npm run test:coverage   # Runs 24 Unit & Static tests (99.43% line / 98.41% func coverage)
 npm run test:e2e        # Runs all 12 Playwright Chromium E2E tests
 npm start               # Serves locally at http://127.0.0.1:4173
 ```

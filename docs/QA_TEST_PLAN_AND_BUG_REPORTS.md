@@ -35,7 +35,7 @@ flowchart TB
 
 - **Entry Criteria:** Source code syntax valid; static server reachable on `http://127.0.0.1:4173`; deterministic `FIXED_NOW` clock injected for date boundary tests.
 - **Exit Criteria (Definition of Done):**
-  - `100%` pass rate across all **24 Node unit/static tests** (**`99.55%` line & `98.28%` function coverage** on `planner-core.mjs`, enforcing a `>= 90%` CI gate) and **12 Playwright Chromium E2E specs** (including `390×844` Mobile zero-overflow, PWA Manifest, Debt Settlement, Multi-Currency, Zalo Copy, Dark Mode Chart sync, and `22/22` live assertions on `qa-report.html`).
+  - `100%` pass rate across all **24 Node unit/static tests** (**`99.43%` line & `98.41%` function coverage** across `assets/js/core/*.mjs` & `planner-core.mjs`, enforcing a `>= 90%` CI gate) and **12 Playwright Chromium E2E specs** (including `390×844` Mobile zero-overflow, PWA Manifest, Debt Settlement, Multi-Currency, Zalo Copy, Dark Mode Chart sync, and `22/22` live assertions on `qa-report.html`).
   - `0` uncaught `pageerror` exceptions during Chart.js re-renders, dark mode switches, and modal transitions.
   - `0` open `Critical` (`P0`) or `High` (`P1`) defects.
 
