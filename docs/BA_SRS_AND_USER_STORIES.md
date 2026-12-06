@@ -1,7 +1,7 @@
-# Software Requirements Specification (SRS), User Stories & BA Traceability
+# Software Requirements Specification (SRS), User Stories & Traceability (RTM)
 
 > **Product:** Vietnam Travel & Smart Budget Planner (`v4.5`)
-> **Business Analyst:** Nguyen Duc Duy (`@duynguyen1012`)
+> **System Engineer & QA Author:** Nguyen Duc Duy (`@duynguyen1012`)
 > **Live Product:** https://duynguyen1012.github.io/vietnam-travel-planner/
 
 ---

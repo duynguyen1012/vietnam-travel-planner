@@ -4,9 +4,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>QA Testing & BA Engineering Hub | Vietnam Travel Planner v4.5</title>
-  <meta name="description" content="Trang chạy trực tiếp 22 kiểm thử ISTQB (BVA, EP, Decision Table, Splitwise, XSS/CSV) trên module nghiệp vụ thật cùng 8 Bug Reports và đặc tả BA.">
-  <meta property="og:title" content="Interactive QA Runner (22/22 PASS) & BA Hub | Vietnam Travel Planner">
+  <title>QA Automation &amp; System Spec Hub | Vietnam Travel Planner v4.5</title>
+  <meta name="description" content="Trang chạy trực tiếp 22 kiểm thử ISTQB (BVA, EP, Decision Table, Splitwise, XSS/CSV) trên module ES thật cùng 8 Bug Reports và đặc tả hệ thống (SRS/RTM).">
+  <meta property="og:title" content="Interactive QA Runner (22/22 PASS) &amp; System Spec Hub | Vietnam Travel Planner">
   <meta property="og:description" content="Kiểm thử trực tiếp trên trình duyệt: 22 ca ISTQB, 8 Jira Bug Reports, User Stories Gherkin và Ma trận RTM.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://duynguyen1012.github.io/vietnam-travel-planner/docs/assets/preview-qa-hub.jpg">
@@ -24,7 +24,7 @@
     <div class="nav-links">
       <a href="index.html">Trang chủ</a>
       <a href="planner.html">Lập kế hoạch & Ngân sách</a>
-      <a href="qa-report.html" class="nav-qa-pill active"><i class="fas fa-vial"></i> QA & BA Hub</a>
+      <a href="qa-report.html" class="nav-qa-pill active"><i class="fas fa-vial"></i> QA &amp; Spec Hub</a>
       <a href="login.html" id="auth-btn">Tài khoản</a>
     </div>
   </nav>
@@ -33,11 +33,11 @@
     <div class="qa-badge-row">
       <span class="qa-hero-badge"><i class="fas fa-check-double"></i> ISTQB Techniques: EP • BVA • Decision Table • State Transition</span>
       <span class="qa-hero-badge"><i class="fas fa-robot"></i> Playwright Chromium E2E + Node Unit CI</span>
-      <span class="qa-hero-badge"><i class="fas fa-sitemap"></i> BA SRS • Gherkin BDD • RTM</span>
+      <span class="qa-hero-badge"><i class="fas fa-sitemap"></i> System SRS • Gherkin BDD • RTM</span>
     </div>
-    <h1>Trung Tâm Kiểm Định Chất Lượng (QA) & Phân Tích Nghiệp Vụ (BA)</h1>
+    <h1>Trung Tâm Kiểm Định Chất Lượng (QA) &amp; Đặc Tả Hệ Thống</h1>
     <p>
-      Trang kỹ thuật tương tác trực tiếp minh chứng quy trình <strong>Kiểm thử Chức năng, Tài chính Nhóm, Mobile, Bảo mật & PWA (ISTQB / Playwright E2E)</strong> và <strong>Phân tích Nghiệp vụ (Business Analysis)</strong> áp dụng cho hệ thống <em>Vietnam Travel Discovery & Smart Trip/Budget Planner v4.5</em>.
+      Trang kỹ thuật tương tác trực tiếp minh chứng quy trình <strong>Kiểm thử Chức năng, Tài chính Nhóm, Mobile, Bảo mật &amp; PWA (ISTQB / Playwright E2E)</strong> và <strong>Đặc tả Hệ thống (System Specification / RTM)</strong> áp dụng cho hệ thống <em>Vietnam Travel Discovery &amp; Smart Trip/Budget Planner v4.5</em>.
     </p>
     <div style="display: flex; gap: 0.85rem; justify-content: center; flex-wrap: wrap;">
       <button type="button" id="btn-run-live-tests" class="btn-primary" style="background: linear-gradient(135deg, #10b981, #059669);">
@@ -93,7 +93,7 @@
             <tr>
               <th>Mã Test</th>
               <th>Kỹ thuật ISTQB</th>
-              <th>Quy tắc BA</th>
+              <th>Quy tắc Hệ thống</th>
               <th>Dữ liệu đầu vào & Kịch bản kiểm thử</th>
               <th>Kết quả thực tế (Live Output)</th>
               <th>Trạng thái</th>
@@ -231,7 +231,7 @@
       </div>
     </section>
 
-    <!-- 4. BA USER STORIES & RTM -->
+    <!-- 4. USER STORIES & RTM -->
     <section class="qa-section-card">
       <h2 style="font-size: 1.45rem;"><i class="fas fa-clipboard-list" style="color: #7c3aed;"></i> 4. Đặc Tả User Stories (Gherkin BDD) & Ma Trận Truy Vết Yêu Cầu (RTM)</h2>
       <div class="story-grid">
@@ -286,12 +286,22 @@
         </div>
 
         <div class="story-card">
-          <h3 style="font-size: 1.05rem; margin-bottom: 6px;">US-06: Lộ Trình km, Copy Zalo &amp; Offline PWA</h3>
+          <h3 style="font-size: 1.05rem; margin-bottom: 6px;">US-06: Copy Zalo, Chia Sẻ URL &amp; Offline PWA</h3>
           <p style="font-size: 0.88rem; color: var(--text-muted);">
-            <strong>Given</strong> lịch trình nhiều tỉnh thành đã được lưu trên thiết bị di động <code>390px</code>,<br/>
-            <strong>When</strong> bấm <em>Copy Zalo</em>, mở Link chia sẻ <code>?share=</code> hoặc dùng ngoại tuyến,<br/>
+            <strong>Given</strong> lịch trình đã được lên kế hoạch trên thiết bị di động <code>390px</code>,<br/>
+            <strong>When</strong> bấm <em>Copy Zalo</em>, mở Link chia sẻ <code>?share=</code> hoặc ngắt mạng,<br/>
             <strong>Then</strong> tóm tắt theo ngày sẵn sàng gửi nhóm, bố cục không tràn ngang và Service Worker phục vụ cache offline.<br/>
-            <span style="color: var(--primary); font-weight: 700;">Trace: BR-12, BR-15, BR-19 &rarr; TC-TRV-11, TC-TRV-24, E2E-10..12</span>
+            <span style="color: var(--primary); font-weight: 700;">Trace: BR-15, BR-19 &rarr; TC-TRV-11, TC-TRV-19, TC-TRV-24, E2E-10..12</span>
+          </p>
+        </div>
+
+        <div class="story-card">
+          <h3 style="font-size: 1.05rem; margin-bottom: 6px;">US-07: Bản Đồ Chặng Haversine (km) &amp; Checklist Hành Lý</h3>
+          <p style="font-size: 0.88rem; color: var(--text-muted);">
+            <strong>Given</strong> lịch trình gồm nhiều điểm dừng liên tỉnh (biển đảo, núi cao, di sản),<br/>
+            <strong>When</strong> hệ thống tổng hợp tuyến đường và danh mục chuẩn bị,<br/>
+            <strong>Then</strong> tự động vẽ polyline tính tổng quãng đường Haversine (<code>km</code>) và sinh danh sách hành lý theo địa hình.<br/>
+            <span style="color: var(--primary); font-weight: 700;">Trace: BR-12, BR-14 &rarr; TC-TRV-16, TC-TRV-18, E2E-08</span>
           </p>
         </div>
       </div>
@@ -299,7 +309,7 @@
   </main>
 
   <footer>
-    <p>© 2026 Vietnam Travel &amp; Smart Trip Planner • QA Testing &amp; BA Portfolio by <a href="https://github.com/duynguyen1012" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;">Nguyen Duc Duy</a> · <a href="https://www.linkedin.com/in/ducduynguyen1012" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;">LinkedIn</a> · <a href="mailto:duyndpht@gmail.com" style="color:inherit;text-decoration:underline;">duyndpht@gmail.com</a></p>
+    <p>© 2026 Vietnam Travel &amp; Smart Trip Planner • Web Engineering &amp; QA Automation Portfolio by <a href="https://github.com/duynguyen1012" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;">Nguyen Duc Duy</a> · <a href="https://www.linkedin.com/in/ducduynguyen1012" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;">LinkedIn</a> · <a href="mailto:duyndpht@gmail.com" style="color:inherit;text-decoration:underline;">duyndpht@gmail.com</a></p>
   </footer>
 
   <script type="module" src="assets/js/qa-runner.js"></script>
