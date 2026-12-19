@@ -1,8 +1,8 @@
 <div align="center">
 
-# Vietnam Travel & Smart Budget Planner (`v4.5`)
+# Vietnam Travel & Smart Budget Planner (`v5.0`)
 
-**Ứng Dụng Web JavaScript Hỗ Trợ Tra Cứu Điểm Đến, Lập Lịch Trình Chuyến Đi, Xem Thời Tiết Thực Tế Và Chia Tiền Nhóm Du Lịch**
+**Ứng Dụng Web JavaScript Lập Lịch Trình Du Lịch Thực Tế Tại Việt Nam, Ước Tính Di Chuyển Liên Tỉnh, Cảnh Báo Khung Giờ Địa Phương Và Chia Tiền Nhóm Từng Khoản Kèm Mã Chuyển Khoản VietQR**
 
 [![CI Workflow](https://github.com/duynguyen1012/vietnam-travel-planner/actions/workflows/ci.yml/badge.svg)](https://github.com/duynguyen1012/vietnam-travel-planner/actions/workflows/ci.yml)
 [![JavaScript](https://img.shields.io/badge/Frontend-Modular_JavaScript-F7DF1E?logo=javascript&logoColor=black)](assets/js/)
@@ -27,17 +27,17 @@
 
 ## Giới Thiệu Dự Án
 
-`Vietnam Travel & Smart Budget Planner` là ứng dụng web phát triển nâng cấp từ bài tập giao diện tĩnh ban đầu thành công cụ lập kế hoạch chuyến đi cho **6 điểm đến tại Việt Nam (`36` địa danh)**. Ứng dụng giúp nhóm bạn đi du lịch sắp xếp lịch trình theo ngày, xem khoảng cách di chuyển và dự báo thời tiết, theo dõi ngân sách đa ngoại tệ, chia tiền nhóm gọn lượt chuyển khoản và vẫn mở xem lại được lịch trình khi điện thoại mất kết nối mạng.
+`Vietnam Travel & Smart Budget Planner` là ứng dụng web hỗ trợ hoạt động offline cho **6 điểm đến tại Việt Nam (`36` địa danh)**. Thay vì chỉ dừng ở thêm/sửa/xóa lịch trình và chia đều hóa đơn, phiên bản `v5.0` tập trung giải quyết **các tình huống sát thực tế của nhóm bạn đi du lịch Việt Nam**: chọn đúng từng thành viên tham gia từng bữa ăn/vé tham quan rồi xuất ngay **mã QR chuyển khoản ngân hàng (`VietQR Napas 247`)**, ước tính **thời gian & phương tiện di chuyển thực tế liên tỉnh** (*Xe Limousine, Xe Cabin giường nằm, Máy bay nội địa / Tàu cao tốc đảo*), và tự động cảnh báo **các "bẫy" khung giờ địa phương** (như xếp lịch xem Cầu Rồng phun lửa vào tối ngày thường hay xếp Hạ Long 09:00 → Ninh Bình 10:00).
 
-### Tính năng & Cách tổ chức mã nguồn
+### Tính năng nổi bật & Cách tổ chức mã nguồn
 
 | Nhóm chức năng | Nội dung triển khai | Mã nguồn |
 | :--- | :--- | :--- |
-| **Bản đồ điểm đến & Thời tiết** | Hiển thị 6 điểm đến (*Hạ Long, Hội An, Sa Pa, Phú Quốc, Đà Nẵng, Ninh Bình*) trên bản đồ **Leaflet** kèm tính quãng đường (`km`), gọi API thời tiết **Open-Meteo** và tìm kiếm tiếng Việt không dấu. | [`index.html`](index.html) · [`assets/js/`](assets/js/) |
-| **Quản lý lịch trình & Cảnh báo trùng giờ** | Thêm/sửa/xóa hoạt động kèm hoàn tác (`Ctrl+Z`), gom nhóm lịch trình theo từng ngày và tự động cảnh báo khi hai hoạt động xếp sát nhau dưới `60` phút. | [`planner.html`](planner.html) · [`assets/js/core/`](assets/js/core/) |
-| **Đổi 5 ngoại tệ & Chia tiền nhóm** | Quy đổi chi phí giữa `VND`, `USD`, `EUR`, `JPY`, `KRW` và tính toán bù trừ chi tiêu nhóm tối giản số lượt chuyển khoản, phân bổ phần dư nguyên để không lệch `1đ` khi chia số lẻ. | [`assets/js/core/`](assets/js/core/) |
-| **Làm sạch dữ liệu & Lưu đệm Offline** | Mã hóa ký tự đặc biệt ở ô nhập liệu trên form web, khóa các ký tự đầu dòng nguy hiểm (`=`, `+`, `-`, `@`) khi xuất file **CSV / Excel** (kèm mã UTF-8 giữ dấu tiếng Việt) và lưu đệm qua Service Worker. | [`assets/js/core/text-and-security.mjs`](assets/js/core/text-and-security.mjs) · [`sw.js`](sw.js) |
-| **Kiểm thử tự động trên GitHub Actions** | Tự viết bài test hàm tính toán bằng **Node.js** và kịch bản kiểm thử trình duyệt tự động bằng **Playwright** (thêm/sửa/xóa, hoàn tác, chia tiền và hiển thị trên màn hình điện thoại `390px`). | [`tests/plannerCore.test.mjs`](tests/plannerCore.test.mjs) · [`tests/e2e/travelPlanner.spec.mjs`](tests/e2e/travelPlanner.spec.mjs) |
+| **Chia tiền theo người tham gia & Mã VietQR** | Cho phép tích chọn đúng thành viên thực tế tham gia từng khoản chi (ăn riêng, vé lẻ, phòng đôi), phân bổ phần dư chính xác không lệch `1đ` và tạo ngay mã **VietQR Napas 247** (`VCB, MB, TCB, BIDV, ACB...`) điền sẵn số tiền + nội dung chuyển khoản không dấu. | [`assets/js/core/finance-and-split.mjs`](assets/js/core/finance-and-split.mjs) · [`assets/js/core/vietnam-travel-intel.mjs`](assets/js/core/vietnam-travel-intel.mjs) |
+| **Ước tính di chuyển liên tỉnh & Tự lùi lịch** | Quy đổi khoảng cách sang thời gian đi đường thực tế tại Việt Nam kèm gợi ý phương tiện & chi phí nhóm (`+ Thêm vé/xe vào chi phí` 1 chạm); phát hiện chặng nối tỉnh bất khả thi và hỗ trợ **Tự động lùi giờ hợp lý** (có hoàn tác `Ctrl+Z`). | [`assets/js/core/vietnam-travel-intel.mjs`](assets/js/core/vietnam-travel-intel.mjs) · [`assets/js/planner/route-and-packing.js`](assets/js/planner/route-and-packing.js) |
+| **Cố vấn khung giờ địa phương & Thời tiết** | Cảnh báo các lỗi xếp lịch phổ biến ở Việt Nam (*Cầu Rồng Đà Nẵng chỉ phun lửa tối Thứ 6/7/CN lúc 21:00*, *Phố cổ Hội An đi giữa trưa không có đèn lồng*, *leo Hang Múa / Sơn Trà giữa nắng gắt 11:30–14:00*, *săn mây Fansipan buổi trưa*) kết hợp cảnh báo mưa từ **Open-Meteo**. | [`assets/js/core/vietnam-travel-intel.mjs`](assets/js/core/vietnam-travel-intel.mjs) · [`planner.html`](planner.html) |
+| **Bản đồ, Đa ngoại tệ & Chia sẻ Link / Zalo** | Bản đồ **Leaflet**, tìm kiếm tiếng Việt không dấu, quy đổi `5` tiền tệ (`VND, USD, EUR, JPY, KRW`), sao chép lịch trình gửi Zalo và tạo đường link chia sẻ bảo toàn cả danh sách người tham gia từng khoản chi. | [`index.html`](index.html) · [`assets/js/core/itinerary-and-io.mjs`](assets/js/core/itinerary-and-io.mjs) |
+| **An toàn dữ liệu, Offline & Kiểm thử tự động** | Mã hóa ký tự đặc biệt trên form web, chặn công thức nguy hiểm (`=`, `+`, `-`, `@`) khi xuất **CSV / Excel**, lưu đệm qua Service Worker (`vn-travel-v5.0`), kiểm chứng bởi **27 bài test Node.js** (`>99%` core coverage) và **13 kịch bản Playwright** trên **GitHub Actions**. | [`tests/plannerCore.test.mjs`](tests/plannerCore.test.mjs) · [`tests/e2e/travelPlanner.spec.mjs`](tests/e2e/travelPlanner.spec.mjs) |
 
 ---
 
@@ -96,6 +96,6 @@ npm start               # Mở local server tại http://127.0.0.1:4173
 
 ## Đóng Góp & Giấy Phép
 
-- **Phát triển tính năng JavaScript mô-đun, chia tiền nhóm, an toàn dữ liệu & kiểm thử tự động (`v2.0 -> v4.5`):** Thực hiện bởi **Nguyễn Đức Duy** (*Thực tập sinh Phát triển Ứng dụng / Application Development Intern* · [@duynguyen1012](https://github.com/duynguyen1012) · [LinkedIn](https://www.linkedin.com/in/ducduynguyen1012) · [duyndpht@gmail.com](mailto:duyndpht@gmail.com)).
+- **Phát triển tính năng JavaScript mô-đun, cố vấn lộ trình/khung giờ Việt Nam, chia tiền chọn lọc VietQR & kiểm thử tự động (`v2.0 -> v5.0`):** Thực hiện bởi **Nguyễn Đức Duy** (*Thực tập sinh Phát triển Ứng dụng / Application Development Intern* · [@duynguyen1012](https://github.com/duynguyen1012) · [LinkedIn](https://www.linkedin.com/in/ducduynguyen1012) · [duyndpht@gmail.com](mailto:duyndpht@gmail.com)).
 - **Nền tảng giao diện môn học ban đầu (`v1.0`):** Thực hiện cùng nhóm *Team Sivi* (Hoàng Bảo Long, Nguyễn Đức Duy, Phan Lê Hải Đăng, Bùi Anh Quân, Đỗ Minh Quân).
 - Phát hành theo giấy phép [MIT License](LICENSE).

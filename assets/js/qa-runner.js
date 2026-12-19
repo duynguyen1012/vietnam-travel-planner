@@ -1,5 +1,5 @@
 /**
- * Interactive Browser QA Runner: executes 22 deterministic assertions directly
+ * Interactive Browser QA Runner: executes 25 deterministic assertions directly
  * against `assets/js/planner-core.mjs` inside `qa-report.html`.
  */
 
@@ -24,6 +24,9 @@ import {
   formatMoney,
   computeDebtSettlements,
   formatItineraryShareText,
+  buildVietQrSettlement,
+  analyzeItineraryFeasibility,
+  autoFixTransitSchedule,
 } from './planner-core.mjs';
 
 const FIXED_NOW = new Date('2026-06-01T08:00:00Z');
@@ -316,6 +319,53 @@ const LIVE_CASES = [
       const msg = formatItineraryShareText(getDefaultDemoPlans(2027), { memberCount: 2, contingencyPct: 10, currency: 'VND' });
       const ok = msg.includes('LỊCH TRÌNH DU LỊCH') && msg.includes('Chia 2 người') && msg.includes('Ngày 1');
       return { ok, actual: `Generated ${msg.split('\n').length} lines (${msg.length} chars) Zalo format` };
+    },
+  },
+  {
+    id: 'BVA-07',
+    group: 'BVA',
+    rule: 'BR-20',
+    desc: 'Chia tiền chọn lọc theo người tham gia thực tế (Selective Split) bảo toàn tổng dư 0đ',
+    run: () => {
+      const res = computeDebtSettlements([
+        { title: 'Vé cáp treo', estimatedCost: 1_000_000, paidBy: 'Duy', participants: ['Duy', 'Minh', 'Lan'] },
+        { title: 'Hải sản riêng 2 người', estimatedCost: 600_000, paidBy: 'Lan', participants: ['Minh', 'Lan'] },
+      ], 3, 'Duy, Minh, Lan');
+      const sumNet = res.balances.reduce((acc, b) => acc + b.netVnd, 0);
+      const duy = res.balances.find((b) => b.member === 'Duy');
+      const ok = sumNet === 0 && duy.fairShareVnd === 333_334 && res.transfers.length === 2;
+      return { ok, actual: `Duy share=${duy.fairShareVnd.toLocaleString('vi-VN')}đ | sum(net)=${sumNet}đ` };
+    },
+  },
+  {
+    id: 'SEC-04',
+    group: 'Security',
+    rule: 'BR-21',
+    desc: 'Kiểm tra STK VietQR Napas 247 (6–19 chữ số) & làm sạch nội dung chuyển khoản không dấu',
+    run: () => {
+      const bad = buildVietQrSettlement({ bankId: 'VCB', accountNo: '12AB', fromMember: 'Minh', toMember: 'Duy', amountVnd: 250_000 });
+      const good = buildVietQrSettlement({ bankId: 'MB', accountNo: '0366104176', accountName: 'Nguyễn Đức Duy', fromMember: 'Minh', toMember: 'Duy', amountVnd: 633_333 });
+      const ok = !bad.valid && good.valid && good.memo === 'MINH TT DUY CHUYEN DI' && good.qrImageUrl.includes('MB-0366104176-compact2.png');
+      return { ok, actual: `badSTK:${bad.error} | memo="${good.memo}"` };
+    },
+  },
+  {
+    id: 'DT-03',
+    group: 'DT/State',
+    rule: 'BR-22',
+    desc: 'Phát hiện chặng liên tỉnh bất khả thi + bẫy khung giờ Cầu Rồng & Tự động lùi giờ hợp lý',
+    run: () => {
+      const plans = [
+        { id: '1', destination: 'halong', category: 'sightseeing', title: 'Vịnh Hạ Long', deadline: '2027-07-08T09:00', status: 'pending', estimatedCost: 500_000 },
+        { id: '2', destination: 'ninhbinh', category: 'sightseeing', title: 'Tràng An', deadline: '2027-07-08T10:00', status: 'pending', estimatedCost: 250_000 },
+        { id: '3', destination: 'danang', category: 'sightseeing', title: 'Xem Cầu Rồng phun lửa', deadline: '2027-07-08T21:00', status: 'pending', estimatedCost: 0 },
+      ];
+      const before = analyzeItineraryFeasibility(plans, { memberCount: 3 });
+      const fixed = autoFixTransitSchedule(plans, 3);
+      const after = analyzeItineraryFeasibility(fixed.updatedPlans, { memberCount: 3 });
+      const hasTrap = before.advisories.some((a) => a.type === 'LOCAL_TIMING_TRAP');
+      const ok = before.infeasibleTransitCount === 1 && hasTrap && fixed.shiftedCount >= 1 && after.infeasibleTransitCount === 0;
+      return { ok, actual: `infeasible:${before.infeasibleTransitCount}→${after.infeasibleTransitCount} | DragonBridgeTrap=${hasTrap}` };
     },
   },
 ];

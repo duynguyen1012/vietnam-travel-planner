@@ -4,10 +4,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>QA Automation &amp; System Spec Hub | Vietnam Travel Planner v4.5</title>
-  <meta name="description" content="Trang chạy trực tiếp 22 kiểm thử ISTQB (BVA, EP, Decision Table, Splitwise, XSS/CSV) trên module ES thật cùng 8 Bug Reports và đặc tả hệ thống (SRS/RTM).">
-  <meta property="og:title" content="Interactive QA Runner (22/22 PASS) &amp; System Spec Hub | Vietnam Travel Planner">
-  <meta property="og:description" content="Kiểm thử trực tiếp trên trình duyệt: 22 ca ISTQB, 8 Jira Bug Reports, User Stories Gherkin và Ma trận RTM.">
+  <title>QA Automation &amp; System Spec Hub | Vietnam Travel Planner v5.0</title>
+  <meta name="description" content="Trang chạy trực tiếp 25 kiểm thử ISTQB (BVA, EP, Decision Table, Selective Split, VietQR, Transit Feasibility, XSS/CSV) trên module ES thật cùng 8 Bug Reports và đặc tả hệ thống.">
+  <meta property="og:title" content="Interactive QA Runner (25/25 PASS) &amp; System Spec Hub | Vietnam Travel Planner">
+  <meta property="og:description" content="Kiểm thử trực tiếp trên trình duyệt: 25 ca ISTQB, 8 Jira Bug Reports, User Stories Gherkin và Ma trận RTM.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://duynguyen1012.github.io/vietnam-travel-planner/docs/assets/preview-qa-hub.jpg">
   <link rel="stylesheet" href="assets/css/style.css">
@@ -37,11 +37,11 @@
     </div>
     <h1>Trung Tâm Kiểm Định Chất Lượng (QA) &amp; Đặc Tả Hệ Thống</h1>
     <p>
-      Trang kỹ thuật tương tác trực tiếp minh chứng quy trình <strong>Kiểm thử Chức năng, Tài chính Nhóm, Mobile, Bảo mật &amp; PWA (ISTQB / Playwright E2E)</strong> và <strong>Đặc tả Hệ thống (System Specification / RTM)</strong> áp dụng cho hệ thống <em>Vietnam Travel Discovery &amp; Smart Trip/Budget Planner v4.5</em>.
+      Trang kỹ thuật tương tác trực tiếp minh chứng quy trình <strong>Kiểm thử Chức năng, Tài chính Nhóm, VietQR, Lộ trình Thực tế, Mobile, Bảo mật &amp; PWA (ISTQB / Playwright E2E)</strong> và <strong>Đặc tả Hệ thống (System Specification / RTM)</strong> áp dụng cho hệ thống <em>Vietnam Travel Discovery &amp; Smart Trip/Budget Planner v5.0</em>.
     </p>
     <div style="display: flex; gap: 0.85rem; justify-content: center; flex-wrap: wrap;">
       <button type="button" id="btn-run-live-tests" class="btn-primary" style="background: linear-gradient(135deg, #10b981, #059669);">
-        <i class="fas fa-play"></i> &nbsp;Chạy Trực Tiếp 22 Ca Kiểm Thử Trên Trình Duyệt
+        <i class="fas fa-play"></i> &nbsp;Chạy Trực Tiếp 25 Ca Kiểm Thử Trên Trình Duyệt
       </button>
       <a href="planner.html" class="btn-primary" style="background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.4);">
         Mở Bảng Smart Planner &nbsp;<i class="fas fa-external-link-alt"></i>
@@ -56,22 +56,22 @@
         <div>
           <h2 style="font-size: 1.45rem;"><i class="fas fa-bolt" style="color: #10b981;"></i> 1. Live Browser QA Assertion Runner (Thực thi trực tiếp <code>planner-core.mjs</code>)</h2>
           <p style="color: var(--text-muted); font-size: 0.93rem; margin-top: 4px;">
-            Nạp trực tiếp module nghiệp vụ thật của ứng dụng và kiểm chứng 22 kịch bản BVA, EP, Decision Table, Bù trừ nợ Splitwise, Đa tiền tệ, Haversine, Share URL & Bảo mật XSS/CSV ngay trên trình duyệt.
+            Nạp trực tiếp module nghiệp vụ thật của ứng dụng và kiểm chứng 25 kịch bản BVA, EP, Decision Table, Chia tiền chọn lọc, VietQR Napas 247, Khả thi Lộ trình Việt Nam &amp; Bảo mật XSS/CSV ngay trên trình duyệt.
           </p>
         </div>
         <div class="region-chips" id="qa-filter-chips">
-          <button type="button" class="chip-btn active" data-qafilter="all">Tất cả (22)</button>
-          <button type="button" class="chip-btn" data-qafilter="BVA">BVA Biên (6)</button>
+          <button type="button" class="chip-btn active" data-qafilter="all">Tất cả (25)</button>
+          <button type="button" class="chip-btn" data-qafilter="BVA">BVA Biên (7)</button>
           <button type="button" class="chip-btn" data-qafilter="EP">EP Phân vùng (8)</button>
-          <button type="button" class="chip-btn" data-qafilter="DT/State">Decision & State (5)</button>
-          <button type="button" class="chip-btn" data-qafilter="Security">Security XSS/CSV/JSON (3)</button>
+          <button type="button" class="chip-btn" data-qafilter="DT/State">Decision & State (6)</button>
+          <button type="button" class="chip-btn" data-qafilter="Security">Security XSS/CSV/VietQR (4)</button>
         </div>
       </div>
 
       <div class="qa-scoreboard">
         <div class="qa-score-box">
           <div class="kpi-label">Kết quả thực thi</div>
-          <div class="qa-score-num" id="live-pass-summary">0 / 22 PASS</div>
+          <div class="qa-score-num" id="live-pass-summary">0 / 25 PASS</div>
         </div>
         <div class="qa-score-box">
           <div class="kpi-label">Tỷ lệ đạt (Pass Rate)</div>
@@ -83,7 +83,7 @@
         </div>
         <div class="qa-score-box">
           <div class="kpi-label">Phạm vi bao phủ quy tắc</div>
-          <div class="qa-score-num">BR-01 &rarr; BR-19</div>
+          <div class="qa-score-num">BR-01 &rarr; BR-22</div>
         </div>
       </div>
 

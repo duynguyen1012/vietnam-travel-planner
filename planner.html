@@ -147,6 +147,28 @@
       </div>
 
       <div id="settlement-summary" class="settlement-box" aria-live="polite"></div>
+
+      <div id="vietqr-config-bar" class="vietqr-config-bar" style="display: none;" aria-label="Cấu hình tài khoản nhận quyết toán VietQR">
+        <span style="font-size: 0.81rem; font-weight: 700; color: var(--secondary);"><i class="fas fa-qrcode" style="color: #0284c7;"></i> Nhận tiền qua VietQR:</span>
+        <select id="vietqr-bank-select" aria-label="Ngân hàng nhận tiền VietQR" style="padding: 5px 9px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 0.81rem; font-weight: 600;">
+          <option value="VCB">Vietcombank</option>
+          <option value="MB">MB Bank</option>
+          <option value="TCB">Techcombank</option>
+          <option value="ICB">VietinBank</option>
+          <option value="BIDV">BIDV</option>
+          <option value="ACB">ACB</option>
+          <option value="VPB">VPBank</option>
+          <option value="TPB">TPBank</option>
+          <option value="VBA">Agribank</option>
+          <option value="STB">Sacombank</option>
+        </select>
+        <input type="text" id="vietqr-account-no" inputmode="numeric" maxlength="19" placeholder="Số TK nhận (6-19 số)"
+          aria-label="Số tài khoản ngân hàng nhận tiền"
+          style="width: 155px; max-width: 100%; padding: 5px 9px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 0.81rem;">
+        <input type="text" id="vietqr-account-name" maxlength="50" placeholder="Chủ TK (VD: NGUYEN DUC DUY)"
+          aria-label="Tên chủ tài khoản không dấu"
+          style="width: 185px; max-width: 100%; padding: 5px 9px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 0.81rem;">
+      </div>
     </section>
 
     <!-- 4 Real-Time KPI Summary Cards -->
@@ -263,6 +285,14 @@
             </div>
           </div>
 
+          <div id="participants-picker-group" class="form-group" style="display: none; margin-bottom: 14px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; flex-wrap: wrap; gap: 6px;">
+              <label style="font-weight: 600; font-size: 0.9rem;">Chia khoản này cho ai? <small style="font-weight:400; color:var(--text-muted);">(bỏ tích người không tham gia)</small></label>
+              <button type="button" id="btn-select-all-participants" class="chip-btn" style="padding: 2px 9px; font-size: 0.75rem;">Chọn cả nhóm</button>
+            </div>
+            <div id="plan-participants-chips" class="participants-chips-wrap"></div>
+          </div>
+
           <div class="form-group" style="margin-bottom: 18px;">
             <label for="description" style="display:block; font-weight:600; margin-bottom:5px;">Ghi chú hành trình</label>
             <textarea id="description" rows="3" placeholder="Địa chỉ, giờ mở cửa, vật dụng cần mang..."
@@ -312,6 +342,8 @@
             <option value="priority_desc">🔥 Ưu tiên cao → thấp</option>
           </select>
         </div>
+
+        <div id="feasibility-advisor-panel" class="feasibility-panel" style="display: none;" role="region" aria-label="Cố vấn tính khả thi lộ trình và khung giờ thực tế"></div>
 
         <div id="conflict-banner" class="conflict-banner" role="alert"></div>
 
@@ -364,6 +396,24 @@
         <button type="button" id="btn-confirm-clear-modal" class="chip-btn" style="background: #dc2626; color: #ffffff; border-color: #dc2626;">
           Xác nhận xóa hết
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Instant VietQR Settlement Modal -->
+  <div id="vietqr-modal" class="custom-confirm-backdrop" role="dialog" aria-modal="true" aria-labelledby="vietqr-modal-title">
+    <div class="custom-confirm-box" style="max-width: 390px; text-align: center;">
+      <h3 id="vietqr-modal-title" style="font-size: 1.12rem; margin-bottom: 0.35rem; color: var(--secondary);">
+        <i class="fas fa-qrcode" style="color: #0284c7;"></i> Mã VietQR Quyết Toán Nhóm
+      </h3>
+      <p id="vietqr-modal-subtitle" style="font-size: 0.86rem; color: var(--text-muted); margin-bottom: 0.5rem;"></p>
+      <img id="vietqr-modal-img" class="vietqr-preview-img" src="" alt="Mã VietQR chuyển khoản quyết toán nhóm" loading="lazy">
+      <pre id="vietqr-modal-summary" style="text-align: left; font-size: 0.8rem; background: rgba(14,165,233,0.08); padding: 9px 11px; border-radius: 9px; white-space: pre-wrap; word-break: break-word; margin-bottom: 0.9rem;"></pre>
+      <div style="display: flex; justify-content: center; gap: 0.6rem; flex-wrap: wrap;">
+        <button type="button" id="btn-copy-vietqr-info" class="chip-btn active">
+          <i class="fas fa-copy"></i> Sao chép STK &amp; Nội dung
+        </button>
+        <button type="button" id="btn-close-vietqr-modal" class="chip-btn">Đóng</button>
       </div>
     </div>
   </div>

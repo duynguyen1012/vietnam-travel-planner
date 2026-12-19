@@ -54,6 +54,9 @@ export function validatePlanInput(raw, { allowPastDate = false, now = new Date()
   const description = String(raw?.description ?? '').trim().slice(0, 500);
   const status = raw?.status === 'done' ? 'done' : 'pending';
   const paidBy = String(raw?.paidBy ?? '').trim().slice(0, 40) || 'Thành viên 1';
+  const participants = Array.isArray(raw?.participants)
+    ? [...new Set(raw.participants.map((s) => String(s ?? '').trim().slice(0, 40)).filter(Boolean))].slice(0, 50)
+    : [];
 
   return {
     valid: true,
@@ -68,6 +71,7 @@ export function validatePlanInput(raw, { allowPastDate = false, now = new Date()
       description,
       status,
       paidBy,
+      participants,
     },
   };
 }
@@ -387,6 +391,8 @@ export function encodeShareableTrip(plans, budgetCapVnd = 10_000_000, memberCoun
       Math.max(0, Math.round(Number(item.estimatedCost) || 0)),
       item.description || '',
       item.status === 'done' ? 1 : 0,
+      item.paidBy || 'Thành viên 1',
+      Array.isArray(item.participants) ? item.participants : [],
     ]),
   };
   return bytesToBase64Url(new TextEncoder().encode(JSON.stringify(compact)));
@@ -419,6 +425,8 @@ export function decodeShareableTrip(token) {
           estimatedCost: row[5],
           description: row[6] || '',
           status: row[7] === 1 ? 'done' : 'pending',
+          paidBy: row[8] || 'Thành viên 1',
+          participants: Array.isArray(row[9]) ? row[9] : [],
         },
         { allowPastDate: true }
       );

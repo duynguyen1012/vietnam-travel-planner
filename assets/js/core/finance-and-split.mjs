@@ -152,21 +152,41 @@ export function computeDebtSettlements(plans, memberCount = 1, customNamesText =
   const rosterSet = new Set(roster);
 
   const paidByMap = new Map(roster.map((name) => [name, 0]));
+  const selectiveShareMap = new Map(roster.map((name) => [name, 0]));
   let totalVnd = 0;
+  let sharedAllPoolVnd = 0;
+
   for (const p of safePlans) {
     const cost = Math.max(0, Math.round(Number(p?.estimatedCost) || 0));
     totalVnd += cost;
     const rawPayer = String(p?.paidBy || '').trim();
     const payer = rawPayer && rosterSet.has(rawPayer) ? rawPayer : roster[0];
     paidByMap.set(payer, (paidByMap.get(payer) || 0) + cost);
+
+    const rawParticipants = Array.isArray(p?.participants) ? p.participants : [];
+    const matchedBeneficiaries =
+      rawParticipants.length > 0 ? roster.filter((member) => rawParticipants.includes(member)) : [];
+
+    if (matchedBeneficiaries.length > 0 && matchedBeneficiaries.length < roster.length) {
+      const k = matchedBeneficiaries.length;
+      const itemBase = Math.floor(cost / k);
+      const itemRem = cost - itemBase * k;
+      matchedBeneficiaries.forEach((member, idx) => {
+        const share = itemBase + (idx < itemRem ? 1 : 0);
+        selectiveShareMap.set(member, (selectiveShareMap.get(member) || 0) + share);
+      });
+    } else {
+      sharedAllPoolVnd += cost;
+    }
   }
 
   const n = roster.length;
-  const baseShare = Math.floor(totalVnd / n);
-  const remainder = totalVnd - baseShare * n;
+  const baseShare = Math.floor(sharedAllPoolVnd / n);
+  const remainder = sharedAllPoolVnd - baseShare * n;
 
   const balances = roster.map((name, idx) => {
-    const fairShareVnd = baseShare + (idx < remainder ? 1 : 0);
+    const equalPoolShare = baseShare + (idx < remainder ? 1 : 0);
+    const fairShareVnd = equalPoolShare + (selectiveShareMap.get(name) || 0);
     const paidVnd = paidByMap.get(name) || 0;
     return {
       member: name,

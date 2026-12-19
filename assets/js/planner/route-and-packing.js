@@ -5,6 +5,7 @@
 import {
   escapeHtml,
   computeItineraryRoute,
+  computeVietnamTransitPlan,
   generateSmartPackingList,
 } from '../planner-core.mjs';
 
@@ -13,28 +14,42 @@ let routeLayerGroup = null;
 
 export function renderRouteMapView({
   plans,
+  memberCount = 1,
   formatCurrency,
   routeSummaryEl,
   routeLegsEl,
   mapEl,
 }) {
   const route = computeItineraryRoute(plans);
+  const transit = computeVietnamTransitPlan(plans, memberCount);
   if (routeSummaryEl) {
-    routeSummaryEl.textContent = `${route.stops.length} điểm dừng • Tổng cung đường ~${route.totalDistanceKm.toLocaleString('vi-VN')} km`;
+    const timeNote = transit.totalTransitMinutes > 0 ? ` • ~${transit.totalTransitText} di chuyển` : '';
+    routeSummaryEl.textContent = `${route.stops.length} điểm dừng • Tổng cung đường ~${route.totalDistanceKm.toLocaleString('vi-VN')} km${timeNote}`;
   }
 
   if (routeLegsEl) {
     if (route.stops.length === 0) {
       routeLegsEl.innerHTML = '<em>Chưa có điểm đến trong danh mục địa lý để nối tuyến lộ trình.</em>';
-    } else if (route.legs.length === 0) {
+    } else if (transit.legs.length === 0) {
       const s = route.stops[0];
       routeLegsEl.innerHTML = `<strong>Chặng cố định:</strong> ${escapeHtml(s.name)} (${s.activities.length} hoạt động • ${escapeHtml(formatCurrency(s.stopBudgetVnd))})`;
     } else {
-      routeLegsEl.innerHTML =
-        '<strong>Tuyến thứ tự thời gian:</strong> ' +
-        route.legs
-          .map((l) => `${escapeHtml(l.from)} → ${escapeHtml(l.to)} (<strong>${l.distanceKm} km</strong>)`)
-          .join(' • ');
+      const cardsHtml = transit.legs
+        .map(
+          (l) => `
+          <div class="transit-leg-card">
+            <div>
+              <strong>${escapeHtml(l.modeIcon)} ${escapeHtml(l.fromName)} &rarr; ${escapeHtml(l.toName)}</strong>
+              <span style="color:var(--text-muted);"> • ${l.airDistanceKm} km (~${l.roadDistanceKm} km thực tế • <strong>${escapeHtml(l.durationText)}</strong> bằng ${escapeHtml(l.modeLabel)})</span>
+              <div style="font-size:0.79rem;color:var(--primary);font-weight:600;margin-top:2px;">Chi phí chặng tham khảo (${memberCount} người): ~${escapeHtml(formatCurrency(l.estimatedCostVnd))}</div>
+            </div>
+            <button type="button" class="chip-btn" data-transit-from="${escapeHtml(l.fromSlug)}" data-transit-to="${escapeHtml(l.toSlug)}" style="padding:4px 10px;font-size:0.76rem;">
+              + Thêm vé/xe vào chi phí
+            </button>
+          </div>`
+        )
+        .join('');
+      routeLegsEl.innerHTML = `<strong>Dự tính phương tiện &amp; thời gian di chuyển thực tế từng chặng:</strong>${cardsHtml}`;
     }
   }
 

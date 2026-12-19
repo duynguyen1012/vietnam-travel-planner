@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'vn-travel-v4.6';
+const CACHE_VERSION = 'vn-travel-v5.0';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
@@ -20,6 +20,7 @@ const PRECACHE_ASSETS = [
   './assets/js/core/destinations-and-weather.mjs',
   './assets/js/core/finance-and-split.mjs',
   './assets/js/core/itinerary-and-io.mjs',
+  './assets/js/core/vietnam-travel-intel.mjs',
   './assets/js/planner.js',
   './assets/js/planner/io-handlers.js',
   './assets/js/planner/list-renderer.js',

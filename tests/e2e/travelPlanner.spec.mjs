@@ -120,18 +120,18 @@ test.describe('Vietnam Travel Discovery & Smart Budget Planner v4.5 — End-to-E
     await expect(page.locator('body')).toHaveClass(/dark-mode/);
   });
 
-  test('E2E-05: Interactive QA & BA Engineering Hub runs 22/22 live browser assertions', async ({ page }) => {
+  test('E2E-05: Interactive QA & BA Engineering Hub runs 25/25 live browser assertions', async ({ page }) => {
     await page.goto('/qa-report.html');
-    await expect(page.locator('#live-pass-summary')).toHaveText('22 / 22 PASS');
+    await expect(page.locator('#live-pass-summary')).toHaveText('25 / 25 PASS');
     await expect(page.locator('#live-pass-rate')).toHaveText('100%');
-    await expect(page.locator('#live-qa-tbody tr')).toHaveCount(22);
+    await expect(page.locator('#live-qa-tbody tr')).toHaveCount(25);
 
     await page.locator('#qa-filter-chips button[data-qafilter="Security"]').click();
-    await expect(page.locator('#live-qa-tbody tr')).toHaveCount(3);
+    await expect(page.locator('#live-qa-tbody tr')).toHaveCount(4);
 
     await page.locator('#qa-filter-chips button[data-qafilter="all"]').click();
     await page.locator('#btn-run-live-tests').click();
-    await expect(page.locator('#live-pass-summary')).toHaveText('22 / 22 PASS');
+    await expect(page.locator('#live-pass-summary')).toHaveText('25 / 25 PASS');
   });
 
   test('E2E-06: Day-by-Day Timeline grouping view & Cross-Destination Breadcrumb navigation', async ({ page }) => {
@@ -302,5 +302,66 @@ test.describe('Vietnam Travel Discovery & Smart Budget Planner v4.5 — End-to-E
     const manifest = await resp.json();
     expect(manifest.display).toBe('standalone');
     expect(manifest.icons.length).toBeGreaterThan(0);
+  });
+
+  test('E2E-13: Selective Participant Split, Instant VietQR Modal & Vietnam Transit Feasibility Auto-Fix', async ({ page }) => {
+    await page.goto('/planner.html');
+
+    // Clear default demo plans first
+    await page.locator('#btn-clear-all').click();
+    await page.locator('#btn-confirm-clear-modal').click();
+
+    // Configure 3 members: Duy, Minh, Lan
+    await page.locator('#split-members-input').fill('3');
+    await page.locator('#split-members-input').dispatchEvent('input');
+    await page.locator('#member-names-input').fill('Duy, Minh, Lan');
+    await page.locator('#member-names-input').dispatchEvent('input');
+
+    // Uncheck Lan so only Duy & Minh split a 600,000đ cruise activity paid by Duy
+    const lanCheckbox = page.locator('#plan-participants-chips input[type="checkbox"][value="Lan"]');
+    await lanCheckbox.uncheck();
+
+    await page.locator('#title').fill('Chèo Kayak Vịnh Hạ Long');
+    await page.locator('#plan-destination').selectOption('halong');
+    await page.locator('#deadline').fill('2027-07-14T09:00'); // Wednesday
+    await page.locator('#estimated-cost').fill('600000');
+    await page.locator('#plan-paid-by').selectOption('Duy');
+    await page.locator('#btn-submit-plan').click();
+
+    await expect(page.locator('#plan-list')).toContainText('Chia riêng: Duy, Minh');
+    await expect(page.locator('#settlement-summary')).toContainText('Minh → Duy');
+    await expect(page.locator('#settlement-summary')).toContainText('300.000đ');
+    await expect(page.locator('#settlement-summary')).not.toContainText('Lan → Duy');
+
+    // Configure MB Bank VietQR account & open instant QR settlement card
+    await page.locator('#vietqr-bank-select').selectOption('MB');
+    await page.locator('#vietqr-account-no').fill('0366104176');
+    await page.locator('#vietqr-account-no').dispatchEvent('input');
+    await page.locator('#vietqr-account-name').fill('NGUYEN DUC DUY');
+    await page.locator('#vietqr-account-name').dispatchEvent('input');
+
+    await page.locator('#settlement-summary button[data-vietqr-amount]').first().click();
+    await expect(page.locator('#vietqr-modal')).toHaveClass(/open/);
+    await expect(page.locator('#vietqr-modal-img')).toHaveAttribute('src', /img\.vietqr\.io\/image\/MB-0366104176-compact2\.png\?amount=300000/);
+    await expect(page.locator('#vietqr-modal-summary')).toContainText('MINH TT DUY CHUYEN DI');
+    await page.locator('#btn-close-vietqr-modal').click();
+
+    // Add impossible cross-province stop (Hạ Long 09:00 -> Ninh Bình 10:00 = only 60m gap for 3.5h road trip!)
+    await page.locator('#title').fill('Đò Tràng An Ninh Bình');
+    await page.locator('#plan-destination').selectOption('ninhbinh');
+    await page.locator('#deadline').fill('2027-07-14T10:00');
+    await page.locator('#estimated-cost').fill('250000');
+    await page.locator('#btn-submit-plan').click();
+
+    await expect(page.locator('#feasibility-advisor-panel')).toBeVisible();
+    await expect(page.locator('#feasibility-advisor-panel')).toContainText('Không kịp di chuyển Vịnh Hạ Long → Ninh Bình');
+
+    // 1-Click Auto-Fix Schedule shifts Ninh Bình stop to a reachable afternoon slot
+    await page.locator('#btn-autofix-schedule').click();
+    await expect(page.locator('#feasibility-advisor-panel')).toBeHidden();
+
+    // 1-Click add Limousine transit leg from Route Map card directly into itinerary & budget
+    await page.locator('#route-legs-list button[data-transit-from="halong"][data-transit-to="ninhbinh"]').click();
+    await expect(page.locator('#plan-list')).toContainText('Di chuyển Vịnh Hạ Long → Ninh Bình');
   });
 });

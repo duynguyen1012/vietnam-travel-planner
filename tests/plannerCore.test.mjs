@@ -32,6 +32,14 @@ import {
   parseMemberRoster,
   computeDebtSettlements,
   formatItineraryShareText,
+  VIETQR_BANKS,
+  sanitizeTransferMemo,
+  validateVietQrAccount,
+  buildVietQrSettlement,
+  estimateVietnamTransitLeg,
+  computeVietnamTransitPlan,
+  analyzeItineraryFeasibility,
+  autoFixTransitSchedule,
 } from '../assets/js/planner-core.mjs';
 
 const FIXED_NOW = new Date('2026-06-01T08:00:00Z');
@@ -457,4 +465,123 @@ test('TC-TRV-24: formatItineraryShareText outputs clean Zalo/Messenger group sum
   assert.match(text, /Chia 3 người \(\+10% dự phòng\): \$/);
   assert.match(text, /✅/);
   assert.match(text, /⏳/);
+});
+
+test('TC-TRV-25: Selective participant expense split preserves exact VND remainder & share token round-trip', () => {
+  const checked = validatePlanInput(
+    {
+      title: 'Hải sản đêm Đà Nẵng',
+      destination: 'danang',
+      category: 'food',
+      deadline: '2027-06-15T20:00',
+      estimatedCost: 100_000,
+      paidBy: 'Duy',
+      participants: ['Duy', 'Minh', 'Minh', ''],
+    },
+    { allowPastDate: true }
+  );
+  assert.equal(checked.valid, true);
+  assert.deepEqual(checked.item.participants, ['Duy', 'Minh']);
+
+  const settle = computeDebtSettlements(
+    [
+      { estimatedCost: 300_000, paidBy: 'Duy' }, // shared by all 3 -> 100k each
+      { estimatedCost: 100_001, paidBy: 'Duy', participants: ['Duy', 'Minh'] }, // Lan excluded -> Duy 50,001, Minh 50,000
+    ],
+    3,
+    'Duy, Minh, Lan'
+  );
+  assert.equal(settle.totalVnd, 400_001);
+  const netSum = settle.balances.reduce((acc, b) => acc + b.netVnd, 0);
+  assert.equal(netSum, 0);
+  const byName = Object.fromEntries(settle.balances.map((b) => [b.member, b]));
+  assert.equal(byName.Lan.fairShareVnd, 100_000);
+  assert.equal(byName.Minh.fairShareVnd, 150_000);
+  assert.equal(byName.Duy.fairShareVnd, 150_001);
+  assert.deepEqual(settle.transfers, [
+    { from: 'Minh', to: 'Duy', amountVnd: 150_000 },
+    { from: 'Lan', to: 'Duy', amountVnd: 100_000 },
+  ]);
+
+  const token = encodeShareableTrip([checked.item], 8_000_000, 3);
+  const decoded = decodeShareableTrip(token);
+  assert.equal(decoded.valid, true);
+  assert.equal(decoded.items[0].paidBy, 'Duy');
+  assert.deepEqual(decoded.items[0].participants, ['Duy', 'Minh']);
+});
+
+test('TC-TRV-26: VietQR Napas 247 account validation, memo sanitization & QR URL generation', () => {
+  assert.ok(VIETQR_BANKS.VCB && VIETQR_BANKS.MB);
+  assert.equal(sanitizeTransferMemo('Minh trả Nguyễn Đức Duy <script>!'), 'MINH TRA NGUYEN DUC DUY SCRIPT');
+  assert.equal(sanitizeTransferMemo('***'), 'QUYET TOAN CHUYEN DI');
+
+  assert.equal(validateVietQrAccount({ bankId: 'FAKE', accountNo: '12345678' }).error, 'INVALID_BANK');
+  assert.equal(validateVietQrAccount({ bankId: 'MB', accountNo: '12345' }).error, 'INVALID_ACCOUNT_NO');
+  assert.equal(validateVietQrAccount({ bankId: 'MB', accountNo: '12345abc' }).error, 'INVALID_ACCOUNT_NO');
+
+  const zeroAmt = buildVietQrSettlement({ bankId: 'MB', accountNo: '0366104176', amountVnd: 0 });
+  assert.equal(zeroAmt.error, 'INVALID_AMOUNT');
+
+  const qr = buildVietQrSettlement({
+    bankId: 'mb',
+    accountNo: ' 0366 104 176 ',
+    accountName: 'Nguyễn Đức Duy',
+    fromMember: 'Minh',
+    toMember: 'Duy',
+    amountVnd: 485_000,
+    tripLabel: 'Đà Nẵng',
+  });
+  assert.equal(qr.valid, true);
+  assert.equal(qr.accountName, 'NGUYEN DUC DUY');
+  assert.equal(qr.memo, 'MINH TT DUY DA NANG');
+  assert.match(qr.qrImageUrl, /^https:\/\/img\.vietqr\.io\/image\/MB-0366104176-compact2\.png\?/);
+  assert.match(qr.qrImageUrl, /amount=485000/);
+  assert.match(qr.copySummary, /MB Bank/);
+  assert.match(qr.copySummary, /485\.000đ/);
+});
+
+test('TC-TRV-27: Vietnam door-to-door transit estimator, local timing/weather feasibility & 1-click auto-fix', () => {
+  assert.equal(estimateVietnamTransitLeg('danang', 'danang', 2), null);
+  assert.equal(estimateVietnamTransitLeg('unknown', 'danang', 2), null);
+
+  const shortHop = estimateVietnamTransitLeg('danang', 'hoian', 5);
+  assert.match(shortHop.modeLabel, /GrabCar/);
+  assert.ok(shortHop.durationMinutes >= 35 && shortHop.durationMinutes <= 90);
+
+  const mediumRoad = estimateVietnamTransitLeg('halong', 'ninhbinh', 3);
+  assert.match(mediumRoad.modeLabel, /Limousine/);
+  assert.ok(mediumRoad.durationMinutes >= 150);
+
+  const mountainHop = estimateVietnamTransitLeg('ninhbinh', 'sapa', 2);
+  assert.match(mountainHop.modeLabel, /Cabin/);
+
+  const islandFlight = estimateVietnamTransitLeg('danang', 'phuquoc', 2);
+  assert.match(islandFlight.modeLabel, /Máy bay/);
+
+  // 2027-06-16 is a Wednesday -> Dragon Bridge fire show trap!
+  const riskyPlans = [
+    { id: 'p1', title: 'Chèo Kayak Vịnh Hạ Long', destination: 'halong', category: 'activity', deadline: '2027-06-16T09:00', status: 'pending' },
+    { id: 'p2', title: 'Leo Đỉnh Hang Múa', destination: 'ninhbinh', category: 'sightseeing', deadline: '2027-06-16T12:15', status: 'pending' },
+    { id: 'p3', title: 'Ngắm Cầu Rồng phun lửa', destination: 'danang', category: 'sightseeing', deadline: '2027-06-16T21:00', status: 'pending' },
+    { id: 'p4', title: 'Thả hoa đăng Phố cổ Hội An', destination: 'hoian', category: 'activity', deadline: '2027-06-17T12:00', status: 'pending' },
+    { id: 'p5', title: 'Săn mây đỉnh Fansipan', destination: 'sapa', category: 'sightseeing', deadline: '2027-06-18T12:30', status: 'pending' },
+  ];
+
+  const transitPlan = computeVietnamTransitPlan(riskyPlans, 3);
+  assert.equal(transitPlan.stops.length, 5);
+  assert.equal(transitPlan.legs.length, 4);
+  assert.ok(transitPlan.totalTransitMinutes > 400);
+
+  const report = analyzeItineraryFeasibility(riskyPlans, {
+    memberCount: 3,
+    weatherByDest: { halong: { rainProb: 80, wmoCode: 63 } },
+  });
+  assert.ok(report.infeasibleTransitCount >= 1);
+  assert.ok(report.timingTrapCount >= 4);
+  assert.equal(report.weatherRiskCount, 1);
+
+  const fixed = autoFixTransitSchedule(riskyPlans, 3);
+  assert.ok(fixed.shiftedCount >= 1);
+  const recheck = analyzeItineraryFeasibility(fixed.updatedPlans, { memberCount: 3 });
+  assert.equal(recheck.infeasibleTransitCount, 0);
 });

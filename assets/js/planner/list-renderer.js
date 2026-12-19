@@ -9,6 +9,7 @@ import {
   escapeHtml,
   detectScheduleConflicts,
   groupPlansByDay,
+  analyzeItineraryFeasibility,
 } from '../planner-core.mjs';
 
 export function formatDate(dateString) {
@@ -36,7 +37,7 @@ export function formatDayHeaderDate(dateKey) {
   });
 }
 
-export function createPlanCardElement(plan, conflictSet, { memberCount, formatCurrency }) {
+export function createPlanCardElement(plan, conflictSet, { memberCount, roster = [], formatCurrency }) {
   const hasConflict = conflictSet.has(String(plan.id));
   const item = document.createElement('div');
   item.className = `plan-item ${escapeHtml(plan.priority)}-priority ${plan.status === 'done' ? 'done' : ''} ${hasConflict ? 'has-conflict' : ''}`;
@@ -46,6 +47,11 @@ export function createPlanCardElement(plan, conflictSet, { memberCount, formatCu
   const prioLabel = PRIORITY_LABELS[plan.priority] || 'Should Go';
   const costText = plan.estimatedCost > 0 ? formatCurrency(plan.estimatedCost) : 'Miễn phí / Chưa tính';
   const payerText = plan.paidBy || 'Thành viên 1';
+  const activeSubset =
+    memberCount > 1 && Array.isArray(plan.participants) && plan.participants.length > 0
+      ? plan.participants.filter((m) => roster.length === 0 || roster.includes(m))
+      : [];
+  const showSelectiveSplit = activeSubset.length > 0 && (roster.length === 0 || activeSubset.length < roster.length);
 
   item.innerHTML = `
     <div class="plan-info" style="flex: 1;">
@@ -60,6 +66,7 @@ export function createPlanCardElement(plan, conflictSet, { memberCount, formatCu
         <span class="meta-pill"><i class="far fa-clock"></i> ${escapeHtml(formatDate(plan.deadline))}</span>
         <span class="meta-pill"><i class="fas fa-wallet"></i> ${escapeHtml(costText)}</span>
         ${memberCount > 1 ? `<span class="meta-pill"><i class="fas fa-user-check"></i> Trả: ${escapeHtml(payerText)}</span>` : ''}
+        ${showSelectiveSplit ? `<span class="meta-pill" style="border-color:rgba(14,165,233,0.4);"><i class="fas fa-user-friends"></i> Chia riêng: ${escapeHtml(activeSubset.join(', '))}</span>` : ''}
       </div>
       ${plan.description ? `<p class="desc" style="color: var(--text-muted); font-size: 0.92rem; margin-top: 4px;">${escapeHtml(plan.description)}</p>` : ''}
     </div>
@@ -83,16 +90,50 @@ export function renderItineraryList({
   filteredPlans,
   viewMode,
   memberCount,
+  roster = [],
+  weatherByDest = {},
   formatCurrency,
   planListEl,
   emptyMsgEl,
   conflictBannerEl,
+  feasibilityPanelEl = null,
 }) {
   if (!planListEl) return;
   planListEl.innerHTML = '';
 
   const conflictInfo = detectScheduleConflicts(allPlans, 60);
   const conflictSet = new Set(conflictInfo.conflictIds);
+
+  if (feasibilityPanelEl) {
+    const report = analyzeItineraryFeasibility(allPlans, { weatherByDest, memberCount });
+    if (report.advisories.length > 0) {
+      const canAutoFix = report.infeasibleTransitCount > 0 || conflictInfo.conflictCount > 0;
+      const itemsHtml = report.advisories
+        .slice(0, 5)
+        .map((adv) => {
+          const icon =
+            adv.type === 'IMPOSSIBLE_TRANSIT_GAP' ? '🚨' : adv.type === 'WEATHER_OUTDOOR_RISK' ? '☔' : '💡';
+          return `<div class="feasibility-item"><span>${icon}</span><div><strong>${escapeHtml(adv.title)}:</strong> ${escapeHtml(adv.message)}</div></div>`;
+        })
+        .join('');
+
+      feasibilityPanelEl.style.display = 'block';
+      feasibilityPanelEl.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <strong style="color:var(--secondary);"><i class="fas fa-compass" style="color:#d97706;"></i> Cố Vấn Thực Địa &amp; Khả Thi Lộ Trình Việt Nam (${report.advisories.length} lưu ý):</strong>
+          ${
+            canAutoFix
+              ? `<button type="button" id="btn-autofix-schedule" class="chip-btn active" style="padding:4px 11px;font-size:0.78rem;"><i class="fas fa-magic"></i> Tự lùi giờ kịp di chuyển</button>`
+              : ''
+          }
+        </div>
+        ${itemsHtml}
+      `;
+    } else {
+      feasibilityPanelEl.style.display = 'none';
+      feasibilityPanelEl.innerHTML = '';
+    }
+  }
 
   if (conflictBannerEl) {
     if (conflictInfo.conflictCount > 0) {
@@ -111,7 +152,7 @@ export function renderItineraryList({
 
   if (emptyMsgEl) emptyMsgEl.style.display = 'none';
   const frag = document.createDocumentFragment();
-  const cardOpts = { memberCount, formatCurrency };
+  const cardOpts = { memberCount, roster, formatCurrency };
 
   if (viewMode === 'timeline') {
     for (const grp of groupPlansByDay(filteredPlans)) {

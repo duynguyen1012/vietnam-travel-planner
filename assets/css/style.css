@@ -1871,6 +1871,7 @@ body.dark-mode .settlement-box {
 
 .settlement-pill {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   padding: 5px 12px;
@@ -1881,6 +1882,111 @@ body.dark-mode .settlement-box {
   font-weight: 700;
   color: var(--secondary);
   margin: 4px 6px 0 0;
+  max-width: 100%;
+}
+
+/* --- v5.0 Vietnam Real-Trip Features: Selective Split, VietQR & Feasibility Advisor --- */
+.participants-chips-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.participant-chip-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: var(--bg-surface);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+
+.participant-chip-label input {
+  accent-color: #0a5c36;
+}
+
+.vietqr-config-bar {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed rgba(14, 165, 233, 0.3);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.vietqr-btn-mini {
+  border: 1px solid #0284c7;
+  background: #e0f2fe;
+  color: #0369a1;
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+body.dark-mode .vietqr-btn-mini {
+  background: rgba(2, 132, 199, 0.25);
+  color: #7dd3fc;
+  border-color: rgba(125, 211, 252, 0.4);
+}
+
+.feasibility-panel {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  background: rgba(254, 243, 199, 0.55);
+  font-size: 0.85rem;
+}
+
+body.dark-mode .feasibility-panel {
+  background: rgba(120, 53, 15, 0.25);
+  border-color: rgba(251, 191, 36, 0.35);
+}
+
+.feasibility-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 6px;
+  line-height: 1.42;
+}
+
+.transit-leg-card {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 11px;
+  margin-top: 6px;
+  border-radius: 10px;
+  background: rgba(15, 118, 110, 0.06);
+  border: 1px solid rgba(15, 118, 110, 0.2);
+}
+
+body.dark-mode .transit-leg-card {
+  background: rgba(20, 184, 166, 0.1);
+  border-color: rgba(45, 212, 191, 0.25);
+}
+
+.vietqr-preview-img {
+  display: block;
+  width: 100%;
+  max-width: 250px;
+  height: auto;
+  margin: 0.65rem auto;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  padding: 6px;
 }
 
 @media (max-width: 639px) {

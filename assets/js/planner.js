@@ -25,6 +25,10 @@ import {
   computeDebtSettlements,
   formatItineraryShareText,
   DESTINATION_LABELS,
+  DESTINATION_CATALOG,
+  buildVietQrSettlement,
+  estimateVietnamTransitLeg,
+  autoFixTransitSchedule,
 } from './planner-core.mjs';
 import { triggerFileDownload, copyClipboardText } from './planner/io-handlers.js';
 import { renderItineraryList } from './planner/list-renderer.js';
@@ -39,11 +43,18 @@ const MEMBER_NAMES_KEY = 'travelSplitMemberNames';
 const BUFFER_PCT_KEY = 'travelSplitBufferPct';
 const PACKED_IDS_KEY = 'travelPackedIds';
 const CURRENCY_KEY = 'travelDisplayCurrency';
+const VIETQR_BANK_KEY = 'travelVietQrBank';
+const VIETQR_ACC_KEY = 'travelVietQrAccNo';
+const VIETQR_NAME_KEY = 'travelVietQrAccName';
 const DEFAULT_BUDGET_CAP_VND = 10_000_000;
 
 let progressChart = null;
 let budgetChart = null;
 let undoSnapshot = null;
+let activeVietQrCopyText = '';
+const weatherByDest = Object.fromEntries(
+  Object.entries(DESTINATION_CATALOG).map(([slug, meta]) => [slug, { ...meta.fallbackWeather }])
+);
 
 function readIntSetting(key, min, max, fallback) {
   const raw = localStorage.getItem(key);
@@ -120,6 +131,17 @@ const memberNamesInput = el('member-names-input');
 const splitPerPersonEl = el('split-per-person');
 const splitContingencyDetailEl = el('split-contingency-detail');
 const settlementSummaryEl = el('settlement-summary');
+const vietqrConfigBarEl = el('vietqr-config-bar');
+const vietqrBankSelect = el('vietqr-bank-select');
+const vietqrAccountNoInput = el('vietqr-account-no');
+const vietqrAccountNameInput = el('vietqr-account-name');
+const vietqrModal = el('vietqr-modal');
+const btnCopyVietQrInfo = el('btn-copy-vietqr-info');
+const btnCloseVietQrModal = el('btn-close-vietqr-modal');
+const participantsPickerGroupEl = el('participants-picker-group');
+const participantsChipsEl = el('plan-participants-chips');
+const btnSelectAllParticipants = el('btn-select-all-participants');
+const feasibilityPanelEl = el('feasibility-advisor-panel');
 const conflictBanner = el('conflict-banner');
 const viewListBtn = el('view-list-btn');
 const viewTimelineBtn = el('view-timeline-btn');
@@ -148,6 +170,10 @@ if (memberNamesInput) memberNamesInput.value = memberNamesText;
 let contingencyPct = readIntSetting(BUFFER_PCT_KEY, 0, 50, 10);
 if (splitBufferInput) splitBufferInput.value = String(contingencyPct);
 
+if (vietqrBankSelect) vietqrBankSelect.value = localStorage.getItem(VIETQR_BANK_KEY) || 'VCB';
+if (vietqrAccountNoInput) vietqrAccountNoInput.value = localStorage.getItem(VIETQR_ACC_KEY) || '';
+if (vietqrAccountNameInput) vietqrAccountNameInput.value = localStorage.getItem(VIETQR_NAME_KEY) || '';
+
 function fmtMoney(amountVnd) {
   return formatMoney(amountVnd, activeCurrency);
 }
@@ -156,14 +182,49 @@ function saveToLocal() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(plans));
 }
 
-function syncPayerDropdownOptions() {
-  if (!paidBySelect) return;
-  const previousValue = paidBySelect.value;
+function renderParticipantPickerChips(selectedSubset = null) {
+  if (!participantsPickerGroupEl || !participantsChipsEl) return;
+  if (memberCount <= 1) {
+    participantsPickerGroupEl.style.display = 'none';
+    participantsChipsEl.innerHTML = '';
+    return;
+  }
+  participantsPickerGroupEl.style.display = 'block';
   const roster = parseMemberRoster(memberCount, memberNamesText);
-  paidBySelect.innerHTML = roster
-    .map((name) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`)
+  const subsetSet =
+    Array.isArray(selectedSubset) && selectedSubset.length > 0 ? new Set(selectedSubset) : null;
+  participantsChipsEl.innerHTML = roster
+    .map((name) => {
+      const isChecked = subsetSet ? subsetSet.has(name) : true;
+      return `<label class="participant-chip-label"><input type="checkbox" name="plan-participant" value="${escapeHtml(name)}" ${isChecked ? 'checked' : ''}> <span>${escapeHtml(name)}</span></label>`;
+    })
     .join('');
-  if (roster.includes(previousValue)) paidBySelect.value = previousValue;
+}
+
+function readSelectedParticipantsFromForm() {
+  if (memberCount <= 1 || !participantsChipsEl) return [];
+  const roster = parseMemberRoster(memberCount, memberNamesText);
+  const checked = [...participantsChipsEl.querySelectorAll('input[name="plan-participant"]:checked')].map(
+    (cb) => cb.value
+  );
+  if (checked.length === 0) return null;
+  if (checked.length >= roster.length) return [];
+  return checked;
+}
+
+function syncPayerDropdownOptions(selectedParticipants = null) {
+  if (vietqrConfigBarEl) {
+    vietqrConfigBarEl.style.display = memberCount > 1 ? 'flex' : 'none';
+  }
+  if (paidBySelect) {
+    const previousValue = paidBySelect.value;
+    const roster = parseMemberRoster(memberCount, memberNamesText);
+    paidBySelect.innerHTML = roster
+      .map((name) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`)
+      .join('');
+    if (roster.includes(previousValue)) paidBySelect.value = previousValue;
+  }
+  renderParticipantPickerChips(selectedParticipants);
 }
 syncPayerDropdownOptions();
 
@@ -234,7 +295,10 @@ function updateGroupSplitAndSettlements(baseTotalVnd) {
     settle.transfers.length === 0
       ? `<span class="settlement-pill">✅ Cả nhóm đã chia đều vừa khít — không ai nợ ai!</span>`
       : settle.transfers
-          .map((t) => `<span class="settlement-pill">💸 ${escapeHtml(t.from)} &rarr; ${escapeHtml(t.to)}: <strong>${escapeHtml(fmtMoney(t.amountVnd))}</strong></span>`)
+          .map(
+            (t) =>
+              `<span class="settlement-pill">💸 ${escapeHtml(t.from)} &rarr; ${escapeHtml(t.to)}: <strong>${escapeHtml(fmtMoney(t.amountVnd))}</strong> <button type="button" class="vietqr-btn-mini" data-vietqr-from="${escapeHtml(t.from)}" data-vietqr-to="${escapeHtml(t.to)}" data-vietqr-amount="${t.amountVnd}" title="Tạo mã QR ngân hàng chuyển khoản chính xác số tiền này"><i class="fas fa-qrcode"></i> VietQR</button></span>`
+          )
           .join('');
 
   settlementSummaryEl.innerHTML = `
@@ -364,15 +428,19 @@ function updateStatsAndCharts() {
 }
 
 function renderListOnly() {
+  const roster = parseMemberRoster(memberCount, memberNamesText);
   renderItineraryList({
     allPlans: plans,
     filteredPlans: getCurrentFilteredPlans(),
     viewMode,
     memberCount,
+    roster,
+    weatherByDest,
     formatCurrency: fmtMoney,
     planListEl: planList,
     emptyMsgEl: emptyMsg,
     conflictBannerEl: conflictBanner,
+    feasibilityPanelEl,
   });
 }
 
@@ -381,6 +449,7 @@ function refreshAllViews() {
   updateStatsAndCharts();
   renderRouteMapView({
     plans,
+    memberCount,
     formatCurrency: fmtMoney,
     routeSummaryEl,
     routeLegsEl,
@@ -503,7 +572,7 @@ planList?.addEventListener('click', (e) => {
     el('priority').value = p.priority || 'medium';
     el('estimated-cost').value = p.estimatedCost || '';
     el('description').value = p.description || '';
-    syncPayerDropdownOptions();
+    syncPayerDropdownOptions(p.participants);
     if (paidBySelect && p.paidBy && [...paidBySelect.options].some((o) => o.value === p.paidBy)) {
       paidBySelect.value = p.paidBy;
     }
@@ -530,8 +599,9 @@ document.addEventListener('keydown', (e) => {
       performUndo();
     }
   }
-  if (e.key === 'Escape' && confirmClearModal?.classList.contains('open')) {
-    confirmClearModal.classList.remove('open');
+  if (e.key === 'Escape') {
+    confirmClearModal?.classList.remove('open');
+    vietqrModal?.classList.remove('open');
   }
 });
 
@@ -542,6 +612,11 @@ planForm?.addEventListener('submit', (e) => {
   e.preventDefault();
   const isEditing = Boolean(editingIdInput.value);
   const existingItem = isEditing ? plans.find((p) => String(p.id) === String(editingIdInput.value)) : null;
+  const selectedParticipants = readSelectedParticipantsFromForm();
+  if (selectedParticipants === null) {
+    showToast('❌ Vui lòng chọn ít nhất 1 thành viên tham gia khoản chi này.', { isError: true });
+    return;
+  }
 
   const result = validatePlanInput(
     {
@@ -555,6 +630,7 @@ planForm?.addEventListener('submit', (e) => {
       description: el('description').value,
       status: existingItem?.status || 'pending',
       paidBy: paidBySelect?.value || 'Thành viên 1',
+      participants: selectedParticipants,
     },
     { allowPastDate: isEditing }
   );
@@ -639,8 +715,143 @@ memberNamesInput?.addEventListener('input', () => {
   memberNamesText = memberNamesInput.value;
   localStorage.setItem(MEMBER_NAMES_KEY, memberNamesText);
   syncPayerDropdownOptions();
-  updateGroupSplitAndSettlements(computePlannerKpis(plans).totalBudgetVnd);
+  refreshAllViews();
 });
+
+btnSelectAllParticipants?.addEventListener('click', () => {
+  renderParticipantPickerChips(null);
+});
+
+vietqrBankSelect?.addEventListener('change', () => {
+  localStorage.setItem(VIETQR_BANK_KEY, vietqrBankSelect.value);
+});
+vietqrAccountNoInput?.addEventListener('input', () => {
+  localStorage.setItem(VIETQR_ACC_KEY, vietqrAccountNoInput.value.trim());
+});
+vietqrAccountNameInput?.addEventListener('input', () => {
+  localStorage.setItem(VIETQR_NAME_KEY, vietqrAccountNameInput.value.trim());
+});
+
+settlementSummaryEl?.addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-vietqr-amount]');
+  if (!btn) return;
+  const qr = buildVietQrSettlement({
+    bankId: vietqrBankSelect?.value || 'VCB',
+    accountNo: vietqrAccountNoInput?.value || '',
+    accountName: vietqrAccountNameInput?.value || '',
+    fromMember: btn.dataset.vietqrFrom,
+    toMember: btn.dataset.vietqrTo,
+    amountVnd: Number(btn.dataset.vietqrAmount) || 0,
+  });
+  if (!qr.valid) {
+    vietqrAccountNoInput?.focus();
+    showToast(`💡 ${qr.message} (Nhập ở dòng Nhận tiền qua VietQR ngay bên dưới)`, { isError: true });
+    return;
+  }
+  activeVietQrCopyText = qr.copySummary;
+  const sub = el('vietqr-modal-subtitle');
+  const img = el('vietqr-modal-img');
+  const sum = el('vietqr-modal-summary');
+  if (sub) sub.textContent = `${btn.dataset.vietqrFrom} chuyển cho ${btn.dataset.vietqrTo} (${fmtMoney(qr.amountVnd)})`;
+  if (img) img.src = qr.qrImageUrl;
+  if (sum) sum.textContent = qr.copySummary;
+  vietqrModal?.classList.add('open');
+});
+
+btnCloseVietQrModal?.addEventListener('click', () => vietqrModal?.classList.remove('open'));
+vietqrModal?.addEventListener('click', (e) => e.target === vietqrModal && vietqrModal.classList.remove('open'));
+btnCopyVietQrInfo?.addEventListener('click', async () => {
+  if (!activeVietQrCopyText) return;
+  const ok = await copyClipboardText(activeVietQrCopyText);
+  showToast(ok ? '📋 Đã sao chép STK, số tiền & nội dung chuyển khoản!' : '📋 Đã chuẩn bị thông tin chuyển khoản.');
+});
+
+feasibilityPanelEl?.addEventListener('click', (e) => {
+  const btn = e.target.closest('#btn-autofix-schedule');
+  if (!btn) return;
+  const fixed = autoFixTransitSchedule(plans, memberCount);
+  if (fixed.shiftedCount > 0) {
+    undoSnapshot = { previousPlans: plans.map((item) => ({ ...item })) };
+    plans = fixed.updatedPlans;
+    saveToLocal();
+    refreshAllViews();
+    showToast(`⚡ Đã tự động lùi giờ ${fixed.shiftedCount} hoạt động cho kịp thời gian di chuyển thực tế!`, {
+      withUndo: true,
+    });
+  }
+});
+
+routeLegsEl?.addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-transit-from][data-transit-to]');
+  if (!btn) return;
+  const leg = estimateVietnamTransitLeg(btn.dataset.transitFrom, btn.dataset.transitTo, memberCount);
+  if (!leg) return;
+
+  const targetActivities = plans
+    .filter((p) => p.destination === leg.toSlug && p.deadline)
+    .map((p) => new Date(p.deadline).getTime())
+    .filter((t) => Number.isFinite(t))
+    .sort((a, b) => a - b);
+
+  const departMs =
+    targetActivities.length > 0
+      ? targetActivities[0] - (leg.durationMinutes + 15) * 60_000
+      : Date.now() + 24 * 3600_000;
+  const d = new Date(departMs);
+  const pad = (n) => String(n).padStart(2, '0');
+  const deadline = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+  const check = validatePlanInput(
+    {
+      title: leg.suggestedActivityTitle,
+      destination: leg.toSlug,
+      category: 'transport',
+      deadline,
+      priority: 'high',
+      estimatedCost: leg.estimatedCostVnd,
+      description: `Dự tính ~${leg.roadDistanceKm} km (${leg.durationText}) cho ${memberCount} người bằng ${leg.modeLabel}.`,
+      paidBy: paidBySelect?.value || 'Thành viên 1',
+    },
+    { allowPastDate: true }
+  );
+  if (check.valid) {
+    undoSnapshot = { previousPlans: plans.map((item) => ({ ...item })) };
+    plans.push(check.item);
+    saveToLocal();
+    refreshAllViews();
+    showToast(`🚐 Đã thêm chặng "${leg.fromName} → ${leg.toName}" vào lịch trình & ngân sách!`, {
+      withUndo: true,
+    });
+  }
+});
+
+async function hydrateLivePlannerWeather() {
+  if (typeof fetch !== 'function') return;
+  const slugs = [...new Set(plans.map((p) => p.destination).filter((s) => DESTINATION_CATALOG[s]))];
+  await Promise.all(
+    slugs.map(async (slug) => {
+      const meta = DESTINATION_CATALOG[slug];
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 3500);
+      try {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${meta.lat}&longitude=${meta.lng}&current=temperature_2m,weather_code&daily=precipitation_probability_max&timezone=Asia%2FHo_Chi_Minh&forecast_days=1`;
+        const resp = await fetch(url, { signal: ctrl.signal });
+        if (!resp.ok) return;
+        const data = await resp.json();
+        weatherByDest[slug] = {
+          tempC: data?.current?.temperature_2m ?? meta.fallbackWeather.tempC,
+          wmoCode: data?.current?.weather_code ?? meta.fallbackWeather.wmoCode,
+          rainProb: data?.daily?.precipitation_probability_max?.[0] ?? meta.fallbackWeather.rainProb,
+        };
+      } catch (_) {
+        // Keep offline fallbackWeather silently
+      } finally {
+        clearTimeout(timer);
+      }
+    })
+  );
+  renderListOnly();
+}
 
 splitBufferInput?.addEventListener('input', () => {
   contingencyPct = Math.min(50, Math.max(0, Math.round(Number(splitBufferInput.value) || 0)));
@@ -768,3 +979,4 @@ if (authBtn && rawUser) {
 setDefaultTomorrowDatetime();
 applyUrlParamsIfPresent();
 refreshAllViews();
+hydrateLivePlannerWeather();

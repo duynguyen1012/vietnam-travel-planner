@@ -1,7 +1,7 @@
 {
   "name": "vietnam-travel-planner",
-  "version": "4.5.0",
-  "description": "Vietnam Travel & Smart Budget Planner PWA — Interactive Leaflet Map, Open-Meteo Live Weather, Splitwise Debt Settlement, Multi-Currency (VND/USD/EUR/JPY/KRW), Zalo Export & Playwright E2E QA.",
+  "version": "5.0.0",
+  "description": "Vietnam Travel & Smart Budget Planner PWA — Selective Expense Split with Instant VietQR Napas 247, Vietnam Door-to-Door Transit & Local Timing Feasibility Advisor, Leaflet Map, Open-Meteo Weather & Playwright E2E.",
   "type": "module",
   "scripts": {
     "start": "node scripts/serve.mjs",
