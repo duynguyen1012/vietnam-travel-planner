@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Vietnam Travel Discovery & Smart Budget Planner v4.5 — End-to-End QA Suite', () => {
+test.describe('Vietnam Travel Discovery & Smart Budget Planner v5.0 — End-to-End QA Suite', () => {
   test('E2E-01: Region filter, unaccented Vietnamese search & Attraction Modal deep-link handoff', async ({ page }) => {
     const pageErrors = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
