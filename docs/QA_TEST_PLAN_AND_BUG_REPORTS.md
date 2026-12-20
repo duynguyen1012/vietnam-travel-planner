@@ -1,9 +1,9 @@
 # Master QA Test Plan, ISTQB Test Design & Defect Log
 
-> **System Under Test (SUT):** Vietnam Travel & Smart Budget Planner (`v4.5`)
+> **System Under Test (SUT):** Vietnam Travel & Smart Budget Planner (`v5.0`)
 > **QA Engineer:** Nguyen Duc Duy (`@duynguyen1012`)
 > **Live Interactive QA Runner:** https://duynguyen1012.github.io/vietnam-travel-planner/qa-report.html
-> **Automated CI Pipeline:** Node.js 22 Unit/Static Suite (`24 tests`) + Headless Chromium Playwright E2E (`12 specs`)
+> **Automated CI Pipeline:** Node.js 22 Unit/Static Suite (`27 tests`) + Headless Chromium Playwright E2E (`13 specs`)
 
 ---
 
@@ -24,7 +24,7 @@ Verify functional accuracy, boundary resilience, client-side security, PWA offli
 
 ```mermaid
 flowchart TB
-    E2E["Layer 3: Chromium Playwright E2E (tests/e2e/travelPlanner.spec.mjs)<br/>12 Real Browser Journeys: Discovery • Full CRUD • Budget Cap • XSS & Dark Mode • QA Hub 22/22 • Currency & Splitwise • Mobile 390px & PWA"]
+    E2E["Layer 3: Chromium Playwright E2E (tests/e2e/travelPlanner.spec.mjs)<br/>13 Real Browser Journeys: Discovery • Full CRUD • Budget Cap • XSS & Dark Mode • QA Hub 25/25 • Currency & Splitwise • Selective Split/VietQR/Transit • Mobile 390px & PWA"]
     STATIC["Layer 2: Static HTML, Asset, PWA & Lifecycle Crawler (tests/siteIntegrity.test.mjs)<br/>Verifies 11 HTML pages, local assets, PWA manifest/SW, themechange event, hero fallbacks & Chart.js lifecycle"]
     UNIT["Layer 1: Pure Domain BVA / EP / Decision / Security Suite (tests/plannerCore.test.mjs)<br/>Deterministic validation, KPI math, Haversine routing, Splitwise settlement, Multi-Currency & XSS/CSV/JSON checks"]
 
@@ -35,7 +35,7 @@ flowchart TB
 
 - **Entry Criteria:** Source code syntax valid; static server reachable on `http://127.0.0.1:4173`; deterministic `FIXED_NOW` clock injected for date boundary tests.
 - **Exit Criteria (Definition of Done):**
-  - `100%` pass rate across all **24 Node unit/static tests** (**`99.43%` line & `98.41%` function coverage** across `assets/js/core/*.mjs` & `planner-core.mjs`, enforcing a `>= 90%` CI gate) and **12 Playwright Chromium E2E specs** (including `390×844` Mobile zero-overflow, PWA Manifest, Debt Settlement, Multi-Currency, Zalo Copy, Dark Mode Chart sync, and `22/22` live assertions on `qa-report.html`).
+  - `100%` pass rate across all **27 Node unit/static tests** (**`99.59%` line & `98.86%` function coverage** across `assets/js/core/*.mjs` & `planner-core.mjs`, enforcing a `>= 90%` CI gate) and **13 Playwright Chromium E2E specs** (including `390×844` Mobile zero-overflow, PWA Manifest, Selective Split, VietQR, Vietnam Transit Auto-Fix, Debt Settlement, Multi-Currency, Zalo Copy, Dark Mode Chart sync, and `25/25` live assertions on `qa-report.html`).
   - `0` uncaught `pageerror` exceptions during Chart.js re-renders, dark mode switches, and modal transitions.
   - `0` open `Critical` (`P0`) or `High` (`P1`) defects.
 
@@ -77,7 +77,7 @@ stateDiagram-v2
 
 ---
 
-## 3. Automated Test Case Suite Summary (`36 Automated CI Specs`)
+## 3. Automated Test Case Suite Summary (`40 Automated CI Specs`)
 
 | Test ID | Layer | Technique | Summary of Verified Behavior |
 | :--- | :--- | :--- | :--- |
@@ -105,11 +105,14 @@ stateDiagram-v2
 | `TC-TRV-22` | Unit (`node:test`) | Invariant / BVA | `parseMemberRoster()` deduplication & `computeDebtSettlements()` remainder balancing (`sum(netVnd) === 0`) |
 | `TC-TRV-23` | Unit (`node:test`) | Greedy Algorithm | Multi-payer Splitwise minimal transfers & solo/empty edge handling |
 | `TC-TRV-24` | Unit (`node:test`) | Formatting | `formatItineraryShareText()` Zalo/Messenger daily summary in active display currency |
+| `TC-TRV-25` | Unit (`node:test`) | Invariant / Round-trip | Selective participant split preserves exact VNĐ remainder (`sum(netVnd) === 0`) & share-token round-trip |
+| `TC-TRV-26` | Unit (`node:test`) | Security / Validation | VietQR Napas 247 account validation, ASCII memo sanitization & QR URL generation |
+| `TC-TRV-27` | Unit (`node:test`) | Heuristic / Scheduling | Vietnam door-to-door transit estimator, local timing/weather feasibility alerts & 1-click auto-fix |
 | `E2E-01` | Playwright E2E | End-to-End | Landing region filter → unaccented `"hoi an"` search → Attraction Modal → Deep-link prefill |
 | `E2E-02` | Playwright E2E | End-to-End | Demo auto-seed (`40%`) → Create → In-place Edit → Toggle (`50%`) → Delete + Undo (`0` pageerrors) |
 | `E2E-03` | Playwright E2E | State / BVA | Live DOM Budget Cap (`Safe` → `Warning` → `Over Budget`) + `<60m` Conflict banner |
 | `E2E-04` | Playwright E2E | Security / UI | Real Chromium DOM XSS execution block (`window.__xssPwned === undefined`) + Dark Mode reload |
-| `E2E-05` | Playwright E2E | Smoke / QA Hub | Opens `qa-report.html`, verifies **`22 / 22 PASS` (`100%`)**, category filter & live re-run button |
+| `E2E-05` | Playwright E2E | Smoke / QA Hub | Opens `qa-report.html`, verifies **`25 / 25 PASS` (`100%`)**, category filter & live re-run button |
 | `E2E-06` | Playwright E2E | Timeline / Nav | Day-by-Day Timeline view grouping & cross-destination breadcrumb navigation |
 | `E2E-07` | Playwright E2E | Security / Schema | JSON backup import rejects tampered negative-cost payload and restores valid backup |
 | `E2E-08` | Playwright E2E | Functional | Group split + contingency `%`, Haversine km route summary & smart packing checklist |
@@ -117,10 +120,11 @@ stateDiagram-v2
 | `E2E-10` | Playwright E2E | Cross-Session | Shareable URL (`?share=...`) round-trip hydration in clean browser context |
 | `E2E-11` | Playwright E2E | Commercial Flow | `VND -> USD` switch, named group debt settlement (`Lan → ...`), Zalo copy toast & Dark Mode Chart sync |
 | `E2E-12` | Playwright E2E | Mobile / PWA | Mobile `390×844` zero horizontal overflow across landing/planner/QA Hub + valid `/manifest.webmanifest` (`200`) |
+| `E2E-13` | Playwright E2E | End-to-End (`v5.0`) | Selective participant split (`Duy, Minh` excluding `Lan`), instant VietQR modal, transit infeasibility warning, 1-click auto-fix & route-leg transit add |
 
 ---
 
-## 4. Formal Defect Reports (`v1.0 Prototype Audit → v4.5 Verified Fixed`)
+## 4. Formal Defect Reports (`v1.0 Prototype Audit → v5.0 Verified Fixed`)
 
 ### `BUG-TRV-001` — Planner Dashboard Crashes on Second Render & Displays Hardcoded Chart Data
 - **Severity:** `Critical` | **Priority:** `P0` | **Status:** `Verified Fixed`

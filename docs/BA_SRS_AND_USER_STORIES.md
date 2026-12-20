@@ -1,6 +1,6 @@
 # Software Requirements Specification (SRS), User Stories & Traceability (RTM)
 
-> **Product:** Vietnam Travel & Smart Budget Planner (`v4.5`)
+> **Product:** Vietnam Travel & Smart Budget Planner (`v5.0`)
 > **System Engineer & QA Author:** Nguyen Duc Duy (`@duynguyen1012`)
 > **Live Product:** https://duynguyen1012.github.io/vietnam-travel-planner/
 
@@ -11,9 +11,9 @@
 ### 1.1 Problem Statement
 Independent travelers planning multi-region trips in Vietnam face high friction: destination guides live in static web pages, activity schedules live in plain notes without time-overlap checks, and shared budgets live in disconnected spreadsheets without multi-currency views or group debt settlement.
 
-### 1.2 Process Improvement Summary (`As-Is v1.0` → `To-Be v4.5`)
+### 1.2 Process Improvement Summary (`As-Is v1.0` → `To-Be v5.0`)
 
-| Process Step | As-Is Legacy Prototype (`v1.0`) | To-Be Rebuilt System (`v4.5`) | Measurable UX / Business Value |
+| Process Step | As-Is Legacy Prototype (`v1.0`) | To-Be Rebuilt System (`v5.0`) | Measurable UX / Business Value |
 | :--- | :--- | :--- | :--- |
 | **1. Destination Discovery** | Manual scrolling across 6 static cards; no region or keyword search | Region chips (*North / Central / South*) + instant unaccented Vietnamese search | Finds target destination in `< 2 seconds` |
 | **2. Landmark Selection** | Read-only modal; user must memorize & re-type landmark into Planner | 1-click Deep-Link CTA (`?dest=&title=&note=`) auto-fills Planner form | Eliminates manual copy-paste & context switching |
@@ -98,9 +98,14 @@ sequenceDiagram
 > **As a** trip coordinator splitting expenses across friends, **I want to** plot consecutive stops in km, generate a terrain-based packing checklist, view costs in VND/USD/EUR/JPY/KRW, and calculate who owes whom at the end of the trip, **so that** group coordination stays organized and fair.
 - **AC-07.1:** **Given** `>= 2` group members with named companions and per-item `paidBy` payers, **When** expenses are added or edited, **Then** greedy settlement calculates minimal bank transfers while keeping total net balances balanced (`sum(netVnd) === 0`).
 
+### `US-08` — Selective Group Expense Splitting, Instant VietQR & Vietnam Transit Feasibility Auto-Fix
+> **As a** group trip coordinator in Vietnam, **I want to** pick exact participants per shared expense, generate pre-filled VietQR bank transfer codes, detect unrealistic intercity legs or poorly timed stops, and auto-shift tight schedules in one click, **so that** both money settlement and daily pacing work in real-world trips.
+- **AC-08.1:** **Given** a multi-member trip where an expense only applies to selected participants, **When** debts are settled, **Then** excluded members pay `0đ` for that item, exact integer VNĐ remainders balance (`sum(netVnd) === 0`), and clicking a settlement row opens a valid Napas 247 `VietQR` code pre-filled with bank, account, amount, and sanitized memo.
+- **AC-08.2:** **Given** consecutive stops across Vietnam provinces with insufficient transit time or risky local timing (*weekend Dragon Bridge show, evening lantern streets, midday alpine/outdoor heat, high rain probability*), **When** the Feasibility Advisor runs, **Then** it flags each warning and `Auto-Fix` shifts colliding stops forward until `infeasibleTransitCount === 0`.
+
 ---
 
-## 5. Business Rules Catalog (`BR-01` .. `BR-19`) & Requirements Traceability Matrix (`RTM`)
+## 5. Business Rules Catalog (`BR-01` .. `BR-22`) & Requirements Traceability Matrix (`RTM`)
 
 | Rule ID | Business Rule Definition | User Story | Implementation Module | Automated QA Verification |
 | :--- | :--- | :---: | :--- | :--- |
@@ -123,6 +128,9 @@ sequenceDiagram
 | **BR-17** | Multi-currency live conversion (`VND`, `USD`, `EUR`, `JPY`, `KRW`) with unknown-code fallback to `VND` | `US-04` | `convertVndToCurrency()`, `formatMoney()` | `TC-TRV-21`, `E2E-11` |
 | **BR-18** | Greedy Splitwise debt settlement balancing uneven integer VNĐ cents (`sum(netVnd) === 0`) | `US-04` | `parseMemberRoster()`, `computeDebtSettlements()` | `TC-TRV-22`, `TC-TRV-23`, `E2E-11` |
 | **BR-19** | Emoji-formatted Zalo/Messenger itinerary export with daily subtotals & Offline PWA (`manifest` + `sw.js`) | `US-06` | `formatItineraryShareText()`, `sw.js` | `TC-TRV-24`, `E2E-12` |
+| **BR-20** | Selective per-participant expense splitting with deduped participants, exact VNĐ remainder balancing & share-token round-trip | `US-08` | `validatePlanInput()`, `computeDebtSettlements()`, `encodeShareableTrip()` | `TC-TRV-25`, `E2E-13` |
+| **BR-21** | Napas 247 `VietQR` account validation, sanitized ASCII transfer memo & pre-filled QR settlement URL generation | `US-08` | `validateVietQrAccount()`, `sanitizeTransferMemo()`, `buildVietQrSettlement()` | `TC-TRV-26`, `E2E-13` |
+| **BR-22** | Door-to-door Vietnam transit estimator (*GrabCar, Limousine, Cabin Bus, Flight*), local timing/weather advisor & 1-click schedule auto-fix | `US-08` | `estimateVietnamTransitLeg()`, `analyzeItineraryFeasibility()`, `autoFixTransitSchedule()` | `TC-TRV-27`, `E2E-13` |
 
 ---
 
