@@ -1,7 +1,7 @@
 {
   "name": "Vietnam Travel & Smart Budget Planner",
   "short_name": "VN Travel",
-  "description": "Khám phá 6 vùng di sản Việt Nam, bản đồ lộ trình km, thời tiết thực tế, chia tiền nhóm Splitwise & quản lý ngân sách ngoại tuyến.",
+  "description": "Khám phá 6 vùng di sản Việt Nam, bản đồ lộ trình km, thời tiết thực tế, chia tiền nhóm chọn lọc kèm VietQR, cố vấn lộ trình liên tỉnh & xem offline.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
